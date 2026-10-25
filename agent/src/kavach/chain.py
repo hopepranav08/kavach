@@ -175,10 +175,10 @@ class Chain:
             name, args = decode_revert(_revert_data(exc))
             if not send_if_simulation_fails:
                 return GuardResult(False, None, name, args)
-            receipt = self._send(self.agent, fn, gas=REVERTED_TX_GAS)
+            receipt = self.send(self.agent, fn, gas=REVERTED_TX_GAS)
             return GuardResult(False, _hex(receipt.transactionHash), name, args)
 
-        receipt = self._send(self.agent, fn)
+        receipt = self.send(self.agent, fn)
         if receipt.status != 1:
             return GuardResult(False, _hex(receipt.transactionHash), "UnknownRevert", ())
         event = self.account.events.GuardedExecution().process_receipt(receipt, errors=DISCARD)[0]["args"]
@@ -197,15 +197,15 @@ class Chain:
         except Exception as exc:
             name, args = decode_revert(_revert_data(exc))
             return GuardResult(False, None, name, args)
-        receipt = self._send(self.owner, fn)
+        receipt = self.send(self.owner, fn)
         return GuardResult(receipt.status == 1, _hex(receipt.transactionHash))
 
     def refresh_prices(self) -> None:
         """Re-publish the mock feeds' current answers so they never go stale on a long-running chain."""
         for feed in self._feeds:
-            self._send(self.owner, feed.functions.setAnswer(feed.functions.answer().call()))
+            self.send(self.owner, feed.functions.setAnswer(feed.functions.answer().call()))
 
-    def _send(self, signer, fn, value: int = 0, gas: int | None = None):
+    def send(self, signer, fn, value: int = 0, gas: int | None = None):
         params = {"from": signer.address, "nonce": self.w3.eth.get_transaction_count(signer.address), "value": value}
         if gas is not None:
             params["gas"] = gas
