@@ -101,6 +101,8 @@ def test_static_pages(client):
     assert index.status_code == 200 and 'id="duel"' in index.text
     assert client.get("/static/app.js").status_code == 200
     assert client.get("/static/style.css").status_code == 200
+    for font in ("Manrope-Variable.ttf", "InstrumentSerif-Italic.ttf", "RozhaOne-Regular.ttf"):
+        assert client.get(f"/static/fonts/{font}").status_code == 200, font  # bundled: the demo works offline
 
 
 def test_state_survives_stale_price_feeds(results_dir, tmp_path):
