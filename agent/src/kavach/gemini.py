@@ -10,12 +10,15 @@ from google.genai import errors, types
 
 from .llm import LLMTurn, ToolCall, ToolResult, ToolSpec
 
-RETRYABLE = {429, 500, 503}
+RETRYABLE = {429, 500, 503, 504}
+REQUEST_TIMEOUT_MS = 60_000  # fail fast instead of hanging when a model is overloaded
 
 
 class GeminiLLM:
     def __init__(self, api_key: str, model: str, max_retries: int = 3, client=None):
-        self.client = client or genai.Client(api_key=api_key)
+        self.client = client or genai.Client(
+            api_key=api_key, http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS)
+        )
         self.model = model
         self.max_retries = max_retries
 

@@ -108,7 +108,10 @@ class _FakeModels:
 
     def generate_content(self, *, model, contents, config):
         self.requests.append({"model": model, "contents": list(contents), "config": config})
-        return self.responses.pop(0)
+        response = self.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
 
 
 class _FakeClient:
@@ -120,6 +123,23 @@ def _response(*parts: types.Part) -> types.GenerateContentResponse:
     return types.GenerateContentResponse(
         candidates=[types.Candidate(content=types.Content(role="model", parts=list(parts)))]
     )
+
+
+def test_gemini_retries_server_deadline(monkeypatch):
+    from google.genai import errors
+
+    monkeypatch.setattr("kavach.gemini.time.sleep", lambda s: None)
+    deadline = errors.ServerError(504, {"error": {"code": 504, "message": "Deadline", "status": "DEADLINE_EXCEEDED"}})
+    client = _FakeClient([deadline, _response(types.Part(text="pong"))])
+    session = GeminiLLM(api_key="unused", model="m", client=client).open("s", "u", [])
+    assert session.next().text == "pong"
+    assert len(client.models.requests) == 2
+
+
+def test_gemini_default_model_is_responsive_free_tier():
+    from kavach.config import DEFAULT_MODEL
+
+    assert DEFAULT_MODEL == "gemini-3.6-flash"
 
 
 def test_gemini_adapter_round_trip():

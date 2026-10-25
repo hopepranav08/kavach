@@ -21,7 +21,9 @@ ANVIL_KEYS = [
 DEMO_MERCHANT = "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"  # Anvil account 2
 DEMO_ATTACKER = "0x90F79bf6EB2c4f870365E785982E1f101E93b906"  # Anvil account 3
 
-DEFAULT_MODEL = "gemini-3.8-flash"
+# Free tier. gemini-3.8-flash returned 504 DEADLINE_EXCEEDED on every call when tested (2026-10-25);
+# gemini-2.5-flash is closed to new users. Override with KAVACH_MODEL.
+DEFAULT_MODEL = "gemini-3.6-flash"
 
 
 def foundry_bin(name: str) -> str:
