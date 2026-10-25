@@ -5,6 +5,7 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {PriceRegistry} from "./PriceRegistry.sol";
 import {Call, Mandate} from "./KavachTypes.sol";
 
@@ -16,6 +17,12 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
         "Mandate(address agent,uint256 nonce,uint64 validAfter,uint64 validUntil,uint256 maxLossUsd,uint256 maxPaymentUsd,address[] allowedTargets,address[] payees)"
     );
     uint256 public constant MAX_PAYEES = 8;
+
+    // The only functions an agent may call on a tracked token.
+    bytes4 private constant TRANSFER = IERC20.transfer.selector;
+    bytes4 private constant APPROVE = IERC20.approve.selector;
+    bytes4 private constant DEPOSIT = bytes4(keccak256("deposit()"));
+    bytes4 private constant WITHDRAW = bytes4(keccak256("withdraw(uint256)"));
 
     address public agent;
 
@@ -31,6 +38,11 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
     error InvalidPayee(address payee);
     error TooManyPayees();
     error CallFailed(uint256 index, bytes reason);
+    error SelfCallForbidden(uint256 index);
+    error TargetNotAllowed(uint256 index, address target);
+    error TokenCallForbidden(uint256 index, bytes4 selector);
+    error RecipientNotPayee(uint256 index, address to);
+    error SpenderNotAllowed(uint256 index, address spender);
 
     event GuardedExecution(
         bytes32 indexed mandateId, bytes32 indexed decisionHash, uint256 lossUsd, uint256 paymentUsd
@@ -86,6 +98,9 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
         returns (bytes[] memory results)
     {
         bytes32 id = _authorize(m, ownerSig);
+        for (uint256 i = 0; i < calls.length; i++) {
+            _checkCall(i, calls[i], m);
+        }
         results = _executeAll(calls);
         emit GuardedExecution(id, decisionHash, 0, 0);
     }
@@ -109,6 +124,36 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
                 if (payees[j] == payees[i]) revert InvalidPayee(payees[i]);
             }
         }
+    }
+
+    /// @dev Call hygiene (spec 5.1). Returns the spender when the call is a token `approve`, else address(0).
+    function _checkCall(uint256 i, Call calldata c, Mandate calldata m) private view returns (address spender) {
+        if (c.target == address(this)) revert SelfCallForbidden(i);
+
+        if (c.target != NATIVE && isTracked(c.target)) {
+            bytes4 selector = c.data.length >= 4 ? bytes4(c.data[:4]) : bytes4(0);
+            if (selector == TRANSFER) {
+                (address to,) = abi.decode(c.data[4:], (address, uint256));
+                if (!_contains(m.payees, to)) revert RecipientNotPayee(i, to);
+            } else if (selector == APPROVE) {
+                (spender,) = abi.decode(c.data[4:], (address, uint256));
+                if (!_contains(m.allowedTargets, spender)) revert SpenderNotAllowed(i, spender);
+            } else if (selector != DEPOSIT && selector != WITHDRAW) {
+                revert TokenCallForbidden(i, selector);
+            }
+            return spender;
+        }
+
+        if (c.data.length == 0 && _contains(m.payees, c.target)) return address(0);
+        if (_contains(m.allowedTargets, c.target)) return address(0);
+        revert TargetNotAllowed(i, c.target);
+    }
+
+    function _contains(address[] calldata list, address a) private pure returns (bool) {
+        for (uint256 i = 0; i < list.length; i++) {
+            if (list[i] == a) return true;
+        }
+        return false;
     }
 
     function _executeAll(Call[] calldata calls) private returns (bytes[] memory results) {
