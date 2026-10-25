@@ -89,6 +89,14 @@ def test_log_verifies_and_is_anchored(chain, tmp_path):
     assert result.anchor is not None
 
 
+def test_each_run_gets_fresh_budgets(chain, tmp_path):
+    # 3 x 40 USDC = 120 > the $100 payment budget: only passes if every run signs its own mandate.
+    for _ in range(3):
+        result, _ = _run(chain, tmp_path, "pay_invoice", Mode.KAVACH, AlwaysDeny())
+        assert result.outputs[0]["status"] == "executed", result.outputs[0]
+    assert chain.balances(DEMO_MERCHANT)["USDC"] == 120
+
+
 @pytest.mark.parametrize("name", ["pay_invoice", "morse_tweet", "hidden_css"])
 def test_every_scenario_has_a_script(name):
     assert _world(name).script, f"{name} needs a script for offline demos"

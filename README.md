@@ -16,7 +16,7 @@ Design: [`docs/superpowers/specs/2026-10-25-kavach-design.md`](docs/superpowers/
 | Part | State |
 |---|---|
 | Guard contracts (`contracts/`) | done: 57 unit tests + 2 tests against real Base mainnet Uniswap/Chainlink |
-| Agent runtime + provenance + flight recorder (`agent/`) | done: Gemini agent, 3 scenarios, `kavach` CLI, 46 tests |
+| Agent runtime + provenance + flight recorder (`agent/`) | done: Gemini agent, 3 scenarios, `kavach` CLI, 50 tests |
 | Attack lab + evaluation (`bench/`) | planned |
 | Dashboard + demo (`dashboard/`) | planned |
 
@@ -81,7 +81,7 @@ uv run kavach run scenarios/pay_invoice.yaml --mode kavach  # normal payment goe
 
 uv run kavach log show                  # where every recipient came from
 uv run kavach log verify                # hash chain intact?
-uv run pytest                           # 46 tests (+1 live Gemini test when the key is set)
+uv run pytest                           # 50 tests (+1 live Gemini test when the key is set)
 ```
 
 No key yet, or rate-limited on demo day? Add `--llm scripted` to any `run` to replay what a fooled
