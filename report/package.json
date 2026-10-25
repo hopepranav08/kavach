@@ -1,0 +1,7 @@
+{
+  "name": "kavach-seminar-report",
+  "private": true,
+  "description": "Generates the seminar report (.docx) for Kavach",
+  "scripts": { "build": "node build.js" },
+  "dependencies": { "docx": "^9.5.0" }
+}
