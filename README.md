@@ -11,6 +11,8 @@ reverts the whole thing if the outcome breaks the rules, no matter how the agent
 
 Design: [`docs/superpowers/specs/2026-10-25-kavach-design.md`](docs/superpowers/specs/2026-10-25-kavach-design.md)
 
+![Kavach dashboard: the same fooled agent, unprotected vs protected](docs/screenshots/dashboard-light.png)
+
 ## Status
 
 | Part | State |
