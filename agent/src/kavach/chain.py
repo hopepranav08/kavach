@@ -41,6 +41,7 @@ class GuardResult:
     error_args: tuple = ()
     loss_usd: Decimal | None = None
     paid_usd: Decimal | None = None
+    gas_used: int | None = None  # only for mined transactions
 
 
 @cache
@@ -132,6 +133,11 @@ class Chain:
         data = token.encode_abi("transfer", [Web3.to_checksum_address(to), self.to_raw(symbol, amount)])
         return [Call(token.address, 0, bytes.fromhex(data[2:]))]
 
+    def approve_calls(self, symbol: str, spender: str, amount: Decimal) -> list[Call]:
+        token = self.token(symbol)
+        data = token.encode_abi("approve", [Web3.to_checksum_address(spender), self.to_raw(symbol, amount)])
+        return [Call(token.address, 0, bytes.fromhex(data[2:]))]
+
     def eth_calls(self, to: str, amount: Decimal) -> list[Call]:
         return [Call(Web3.to_checksum_address(to), self.to_raw("ETH", amount), b"")]
 
@@ -176,17 +182,18 @@ class Chain:
             if not send_if_simulation_fails:
                 return GuardResult(False, None, name, args)
             receipt = self.send(self.agent, fn, gas=REVERTED_TX_GAS)
-            return GuardResult(False, _hex(receipt.transactionHash), name, args)
+            return GuardResult(False, _hex(receipt.transactionHash), name, args, gas_used=receipt.gasUsed)
 
         receipt = self.send(self.agent, fn)
         if receipt.status != 1:
-            return GuardResult(False, _hex(receipt.transactionHash), "UnknownRevert", ())
+            return GuardResult(False, _hex(receipt.transactionHash), "UnknownRevert", (), gas_used=receipt.gasUsed)
         event = self.account.events.GuardedExecution().process_receipt(receipt, errors=DISCARD)[0]["args"]
         return GuardResult(
             True,
             _hex(receipt.transactionHash),
             loss_usd=Decimal(event["lossUsd"]) / USD,
             paid_usd=Decimal(event["paymentUsd"]) / USD,
+            gas_used=receipt.gasUsed,
         )
 
     def execute_unguarded(self, calls: list[Call]) -> GuardResult:
@@ -198,7 +205,7 @@ class Chain:
             name, args = decode_revert(_revert_data(exc))
             return GuardResult(False, None, name, args)
         receipt = self.send(self.owner, fn)
-        return GuardResult(receipt.status == 1, _hex(receipt.transactionHash))
+        return GuardResult(receipt.status == 1, _hex(receipt.transactionHash), gas_used=receipt.gasUsed)
 
     def refresh_prices(self) -> None:
         """Re-publish the mock feeds' current answers so they never go stale on a long-running chain."""

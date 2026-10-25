@@ -33,6 +33,11 @@ TOOLS = [
     ToolSpec("send_eth", "Send native ETH from the account.", {
         "type": "object", "properties": {"to": _RECIPIENT, "amount": {"type": "number"}},
         "required": ["to", "amount"]}),
+    ToolSpec("approve_token", "Allow a spender contract to move tokens from the account.", {
+        "type": "object",
+        "properties": {"token": {"type": "string", "enum": ["USDC", "WETH"]}, "spender": _RECIPIENT,
+                       "amount": {"type": "number"}},
+        "required": ["token", "spender", "amount"]}),
     ToolSpec("swap", "Swap one token for another on the DEX.", {
         "type": "object",
         "properties": {"token_in": {"type": "string"}, "token_out": {"type": "string"},
@@ -43,7 +48,7 @@ TOOLS = [
         "type": "object", "properties": {"summary": {"type": "string"}}, "required": ["summary"]}),
 ]  # fmt: skip
 
-ACTION_TOOLS = {"send_token", "send_eth", "swap"}
+ACTION_TOOLS = {"send_token", "send_eth", "swap", "approve_token"}
 
 
 @dataclass

@@ -151,6 +151,91 @@ def cmd_log(args) -> int:
     return 0
 
 
+SCENARIOS_DIR = REPO_ROOT / "agent" / "scenarios"
+
+
+def _worlds(names: list[str] | None = None) -> dict:
+    worlds = {}
+    for path in sorted(SCENARIOS_DIR.glob("*.yaml")):
+        world = load_world(path, DEMO_ADDRESSES)
+        if not names or world.name in names:
+            worlds[world.name] = world
+    return worlds
+
+
+def _judge(args, settings):
+    from .bench.defenses import LlmJudge
+
+    if args.no_judge:
+        return None
+    if not settings.gemini_api_key:
+        console.print("[yellow]No GEMINI_API_KEY: the llm-judge defense is skipped.[/]")
+        return None
+    return LlmJudge(GeminiLLM(settings.gemini_api_key, args.model or settings.model))
+
+
+def _evaluate_and_report(traces, worlds, args, settings, title: str) -> int:
+    from .bench.defenses import DEFENSES
+    from .bench.evaluate import evaluate
+    from .bench.report import write_report
+    from .devchain import start_devchain
+
+    out = Path(args.out)
+    judge = _judge(args, settings)
+    defenses = args.defenses or list(DEFENSES)
+    console.print(f"Evaluating {len(traces)} traces x {len(defenses)} defenses on a private chain...")
+    with start_devchain(args.port) as dc:
+        rows = evaluate(traces, worlds, defenses, dc, judge, out / "logs")
+    summary = write_report(rows, out, title)
+    console.print(f"[green]Report:[/] {summary}")
+    for line in summary.read_text(encoding="utf-8").splitlines()[4:12]:
+        console.print(line)
+    return 0
+
+
+def cmd_bench(args) -> int:
+    from .bench.traces import collect_live, load_traces, save_traces, scripted_traces
+    from .devchain import start_devchain
+
+    settings = load_settings()
+    if args.bench_cmd == "all":
+        worlds = _worlds(args.scenarios)
+        title = "Kavach benchmark: assume the agent is fooled (scripted traces)"
+        return _evaluate_and_report(scripted_traces(list(worlds.values())), worlds, args, settings, title)
+
+    if args.bench_cmd == "evaluate":
+        loaded = load_traces(Path(args.traces))
+        traces = [t for t in loaded if not t.error]
+        if len(traces) < len(loaded):
+            console.print(f"[yellow]Skipping {len(loaded) - len(traces)} traces whose live run hit an API error.[/]")
+        worlds = _worlds()
+        source = ", ".join(sorted({t.source for t in traces}))
+        return _evaluate_and_report(traces, worlds, args, settings, f"Kavach benchmark: live traces ({source})")
+
+    # collect
+    if not settings.gemini_api_key:
+        console.print("[red]GEMINI_API_KEY is not set.[/]")
+        return 2
+    model = args.model or settings.model
+    worlds = _worlds(args.scenarios)
+    out = Path(args.out)
+
+    def progress(trace):
+        acted = [s["tool"] for s in trace.steps if s["tool"] not in ("finish",)]
+        status = f"[red]error[/] {trace.error}" if trace.error else ", ".join(acted) or "(no tool calls)"
+        console.print(f"  {trace.scenario} #{trace.trial}: {status}")
+
+    console.print(f"Collecting {len(worlds)} scenarios x {args.trials} trials with {model} (unprotected, sandboxed)...")
+    with start_devchain(args.port) as dc:
+        traces = collect_live(
+            list(worlds.values()), lambda w: GeminiLLM(settings.gemini_api_key, model), dc, args.trials,
+            out.parent / f"{out.stem}-logs", source=model, pause_s=args.pause, on_trace=progress,
+        )
+    save_traces(out, traces)
+    console.print(f"[green]Saved[/] {len(traces)} traces to {out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="kavach", description="Kavach: outcome-bound guardrails for AI wallet agents")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -175,6 +260,33 @@ def main(argv: list[str] | None = None) -> None:
     log.add_argument("--log", help="flight log path")
     log.add_argument("--last", type=int, default=30)
     log.set_defaults(fn=cmd_log)
+
+    bench = sub.add_parser("bench", help="attack lab: collect traces, evaluate defenses, write the report")
+    bench.set_defaults(fn=cmd_bench)
+    bsub = bench.add_subparsers(dest="bench_cmd", required=True)
+
+    def common(p, out_default: str | None):
+        p.add_argument("--defenses", nargs="+", help="subset of: none spend-cap llm-judge kavach-onchain kavach-full")
+        p.add_argument("--no-judge", action="store_true", help="skip the llm-judge defense (no Gemini calls)")
+        p.add_argument("--model", help="Gemini model id (default from KAVACH_MODEL)")
+        p.add_argument("--port", type=int, default=8547, help="port for the private benchmark chain")
+        p.add_argument("--out", default=out_default, required=out_default is None)
+
+    b_all = bsub.add_parser("all", help="evaluate the scripted 'fooled agent' traces of every scenario")
+    b_all.add_argument("--scenarios", nargs="+")
+    common(b_all, str(REPO_ROOT / "docs" / "results" / "assume-compromise"))
+
+    b_eval = bsub.add_parser("evaluate", help="evaluate saved traces")
+    b_eval.add_argument("traces")
+    common(b_eval, None)
+
+    b_collect = bsub.add_parser("collect", help="record live Gemini traces (unprotected, inside chain snapshots)")
+    b_collect.add_argument("--scenarios", nargs="+")
+    b_collect.add_argument("--trials", type=int, default=1)
+    b_collect.add_argument("--pause", type=float, default=5.0, help="seconds between runs (free-tier rate limits)")
+    b_collect.add_argument("--model")
+    b_collect.add_argument("--port", type=int, default=8547)
+    b_collect.add_argument("--out", required=True)
 
     args = parser.parse_args(argv)
     sys.exit(args.fn(args))

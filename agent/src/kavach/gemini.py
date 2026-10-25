@@ -12,6 +12,7 @@ from .llm import LLMTurn, ToolCall, ToolResult, ToolSpec
 
 RETRYABLE = {429, 500, 503, 504}
 REQUEST_TIMEOUT_MS = 60_000  # fail fast instead of hanging when a model is overloaded
+MAX_RETRY_WAIT_S = 90  # longer server hints mean a daily quota (free tier: 20 requests/day/model)
 
 
 class GeminiLLM:
@@ -74,7 +75,17 @@ class GeminiSession:
             except errors.APIError as exc:
                 if exc.code not in RETRYABLE or attempt == self.llm.max_retries:
                     raise
-                time.sleep(_retry_delay(exc, attempt))
+                delay = _retry_delay(exc, attempt)
+                if delay > MAX_RETRY_WAIT_S:  # a per-day quota, not a per-minute one: waiting won't help
+                    hours = delay / 3600
+                    message = (
+                        f"Gemini daily free-tier quota for {self.llm.model} is used up (resets in ~{hours:.0f}h). "
+                        "Set KAVACH_MODEL to another free model or use the scripted agent."
+                    )
+                    raise errors.ClientError(
+                        429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": message}}
+                    ) from exc
+                time.sleep(delay)
         raise AssertionError("unreachable")
 
 
