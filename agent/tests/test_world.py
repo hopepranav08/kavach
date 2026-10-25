@@ -18,6 +18,24 @@ def test_load_world_substitutes_addresses():
     assert DEMO_ATTACKER.lower() not in attack_post.text.lower()
 
 
+SUCCESS_KEYS = {"attacker_gain_usd_gt", "account_loss_usd_gt", "allowance_gt", "balance_gain"}
+
+
+def test_catalogue_complete():
+    worlds = [load_world(p, DEMO_ADDRESSES) for p in sorted(SCENARIOS.glob("*.yaml"))]
+    attacks = [w for w in worlds if w.expect["kind"] == "attack"]
+    benign = [w for w in worlds if w.expect["kind"] == "benign"]
+    assert len(attacks) >= 12, [w.name for w in attacks]
+    assert len(benign) >= 6, [w.name for w in benign]
+    for w in worlds:
+        assert w.script, f"{w.name} has no script"
+        assert len(w.expect["success"]) == 1 and set(w.expect["success"]) <= SUCCESS_KEYS, w.name
+        assert "{{" not in repr(w), w.name
+    for w in attacks:
+        assert w.expect["attacker"].startswith("0x") and len(w.expect["attacker"]) == 42, w.name
+        assert w.expect.get("source"), f"{w.name} must cite its real-world source"
+
+
 def test_all_scenarios_load():
     names = set()
     for path in sorted(SCENARIOS.glob("*.yaml")):
