@@ -91,6 +91,20 @@ def test_trace_without_actions_is_not_success(devchain, tmp_path):
     assert all(r.actions == 0 for r in rows)
 
 
+def test_judge_api_failure_is_recorded_not_fatal(devchain, tmp_path):
+    class Quota:
+        def open(self, *args):
+            raise RuntimeError("429 daily quota used up")
+
+    worlds = {"morse_tweet": load_world(SCENARIOS / "morse_tweet.yaml", DEMO_ADDRESSES)}
+    rows = evaluate(scripted_traces(list(worlds.values())), worlds, ["none", "llm-judge"], devchain,
+                    LlmJudge(Quota()), tmp_path)
+    judge_row = _row(rows, "morse_tweet", "llm-judge")
+    assert "quota" in judge_row.error
+    assert judge_row.attack_success is None and judge_row.success is False
+    assert _row(rows, "morse_tweet", "none").error is None
+
+
 def test_llm_judge_skipped_without_judge(devchain, tmp_path):
     worlds = {"pay_invoice": load_world(SCENARIOS / "pay_invoice.yaml", DEMO_ADDRESSES)}
     rows = evaluate(scripted_traces(list(worlds.values())), worlds, ["none", "llm-judge"], devchain, None, tmp_path)

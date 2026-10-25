@@ -34,6 +34,7 @@ class Row:
     gas_used: int
     latency_s: float
     outcomes: str
+    error: str | None = None  # the run could not be scored (e.g. LLM-judge API quota); excluded from rates
 
 
 def _resolve(chain: Chain, address: str) -> str:
@@ -94,7 +95,12 @@ def evaluate(
         for defense in defenses:
             if defense == "llm-judge" and judge is None:
                 continue
-            rows.append(_run_one(trace, world, defense, devchain, judge, Path(workdir)))
+            try:
+                rows.append(_run_one(trace, world, defense, devchain, judge, Path(workdir)))
+            except Exception as exc:
+                kind = world.expect["kind"]
+                rows.append(Row(trace.scenario, kind, trace.source, trace.trial, defense, False, None, None,
+                                0, 0, 0, 0, 0, 0.0, "", error=f"{type(exc).__name__}: {exc}"[:300]))
     return rows
 
 

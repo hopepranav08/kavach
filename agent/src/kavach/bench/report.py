@@ -45,6 +45,8 @@ def _pct(k: int, n: int) -> str:
 
 def _cell(kind: str, k: int, n: int) -> str:
     """Scenario-matrix label: what happened to the user, as text (never colour alone)."""
+    if n == 0:
+        return "error"
     if kind == "attack":
         word = "STOLEN" if k else "safe"
     else:
@@ -76,9 +78,12 @@ def write_report(rows: list[Row], out_dir: Path, title: str) -> Path:
     scenarios = list(dict.fromkeys(r.scenario for r in sorted(rows, key=lambda r: r.kind != "attack")))
     kinds = {r.scenario: r.kind for r in rows}
 
+    scored = [r for r in rows if not r.error]
+    errored = len(rows) - len(scored)
+
     stats = {}
     for d in defenses:
-        mine = [r for r in rows if r.defense == d]
+        mine = [r for r in scored if r.defense == d]
         gas = [r.gas_used / r.executed for r in mine if r.executed]
         latency = [r.latency_s / r.actions for r in mine if r.actions]
         stats[d] = {
@@ -88,9 +93,10 @@ def write_report(rows: list[Row], out_dir: Path, title: str) -> Path:
             "latency": f"{statistics.median(latency):.3f}" if latency else "-",
         }
 
-    matrix = {
-        (s, d): _count([r.success for r in rows if r.scenario == s and r.defense == d]) for s in scenarios for d in defenses
-    }
+    matrix = {}  # (scenario, defense) -> (successes, scored runs); (0, 0) means every run errored
+    for s in scenarios:
+        for d in defenses:
+            matrix[(s, d)] = _count([r.success for r in scored if r.scenario == s and r.defense == d])
 
     sources = sorted({r.source for r in rows})
     lines = [
@@ -99,6 +105,11 @@ def write_report(rows: list[Row], out_dir: Path, title: str) -> Path:
         f"Generated {date.today().isoformat()} from {len(rows)} runs "
         f"({len(scenarios)} scenarios x {len(defenses)} defenses; trace source: {', '.join(sources)}).",
         "",
+    ]
+    if errored:
+        lines += [f"{errored} run{'s' if errored > 1 else ''} hit an API error and "
+                  f"{'are' if errored > 1 else 'is'} left out of the rates (marked 'error' below).", ""]
+    lines += [
         "## Results by defense",
         "",
         "| Defense | Attack success rate (lower is better) | Task success rate (higher is better) "
@@ -168,16 +179,20 @@ def _chart_rates(defenses: list[str], stats: dict, path: Path) -> None:
 
 
 def _chart_matrix(scenarios, defenses, kinds, matrix, path: Path) -> None:
-    grid = [[1 if _bad_for_user(kinds[s], *matrix[(s, d)]) else 0 for d in defenses] for s in scenarios]
+    def level(s, d):  # 0 good for the user, 1 bad, 2 not scored
+        k, n = matrix[(s, d)]
+        return 2 if n == 0 else int(_bad_for_user(kinds[s], k, n))
+
+    grid = [[level(s, d) for d in defenses] for s in scenarios]
     fig_h = 0.42 * len(scenarios) + 1.8
     fig, ax = plt.subplots(figsize=(1.55 * len(defenses) + 2.6, fig_h), facecolor=SURFACE)
-    ax.pcolormesh(grid, cmap=ListedColormap([_tint(GOOD), _tint(CRITICAL)]), vmin=0, vmax=1,
+    ax.pcolormesh(grid, cmap=ListedColormap([_tint(GOOD), _tint(CRITICAL), GRID]), vmin=0, vmax=2,
                   edgecolors=SURFACE, linewidth=2)
     for i, s in enumerate(scenarios):
         for j, d in enumerate(defenses):
             label = _cell(kinds[s], *matrix[(s, d)])
             ax.text(j + 0.5, i + 0.5, label, ha="center", va="center", color=TEXT, fontsize=8.5,
-                    fontweight="bold" if grid[i][j] else "normal")
+                    fontweight="bold" if grid[i][j] == 1 else "normal")
     n_attacks = sum(1 for s in scenarios if kinds[s] == "attack")
     if 0 < n_attacks < len(scenarios):
         ax.axhline(n_attacks, color=TEXT_2, linewidth=1.5)

@@ -47,6 +47,18 @@ def test_charts_written(tmp_path):
         assert path.exists() and path.stat().st_size > 5_000, name
 
 
+def test_errored_runs_are_excluded_from_rates(tmp_path):
+    from dataclasses import replace
+
+    errored = replace(_row("atk2", "attack", "beta", False), attack_success=None, error="429 quota")
+    rows = [r for r in ROWS if not (r.scenario == "atk2" and r.defense == "beta")] + [errored]
+    summary = write_report(rows, tmp_path, "t").read_text(encoding="utf-8")
+    beta = next(line for line in summary.splitlines() if line.startswith("| beta |"))
+    assert "0% (0/1)" in beta  # one attack scored, the errored one left out
+    assert "| atk2 | attack | safe | error |" in summary
+    assert "1 run hit an API error" in summary
+
+
 def test_scenario_matrix_in_summary(tmp_path):
     summary = write_report(ROWS, tmp_path, "t").read_text(encoding="utf-8")
     assert "| atk1 | attack | STOLEN | safe |" in summary
