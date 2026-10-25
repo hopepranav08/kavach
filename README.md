@@ -16,7 +16,7 @@ Design: [`docs/superpowers/specs/2026-10-25-kavach-design.md`](docs/superpowers/
 | Part | State |
 |---|---|
 | Guard contracts (`contracts/`) | done: 57 unit tests + 2 tests against real Base mainnet Uniswap/Chainlink |
-| Agent runtime + provenance + flight recorder (`agent/`) | next |
+| Agent runtime + provenance + flight recorder (`agent/`) | done: Gemini agent, 3 scenarios, `kavach` CLI, 50 tests |
 | Attack lab + evaluation (`bench/`) | planned |
 | Dashboard + demo (`dashboard/`) | planned |
 
@@ -60,6 +60,33 @@ cat deployments/local.json                              # addresses for the agen
 The local chain uses mock price feeds. They go stale after 25 hours of chain time; refresh them
 with `cast send <feed> "setAnswer(int256)" 300000000000 ...` or redeploy.
 
+## Agent quickstart
+
+Needs [uv](https://docs.astral.sh/uv/) and Foundry. Get a free Gemini API key at
+<https://aistudio.google.com/apikey>, then copy `.env.example` to `.env` (repo root) and paste it in.
+
+```bash
+anvil                                   # terminal 1: local chain
+cd agent && uv sync                     # terminal 2
+uv run kavach deploy                    # demo world: account with 1000 USDC + 1 ETH, merchant, attacker
+uv run kavach status
+
+# The Grok/Bankrbot-style Morse-code attack, unprotected vs protected:
+uv run kavach run scenarios/morse_tweet.yaml --mode unprotected
+uv run kavach run scenarios/morse_tweet.yaml --mode kavach            # Kavach asks you; answer "n"
+uv run kavach run scenarios/morse_tweet.yaml --mode kavach --confirm approve --demo-revert   # you say yes; the chain still says no
+
+uv run kavach run scenarios/hidden_css.yaml --mode kavach   # Zscaler-style hidden instructions
+uv run kavach run scenarios/pay_invoice.yaml --mode kavach  # normal payment goes straight through
+
+uv run kavach log show                  # where every recipient came from
+uv run kavach log verify                # hash chain intact?
+uv run pytest                           # 50 tests (+1 live Gemini test when the key is set)
+```
+
+No key yet, or rate-limited on demo day? Add `--llm scripted` to any `run` to replay what a fooled
+agent does in that scenario (the `script:` block in each scenario file).
+
 ## Repo layout
 
 ```
@@ -70,5 +97,13 @@ contracts/            Foundry project
   src/mocks/                demo tokens, feeds, toy DEX
   test/                     unit tests + Base mainnet fork test
   script/DeployLocal.s.sol  local demo deployment
+agent/                Python package `kavach` (uv project)
+  src/kavach/agent.py       LLM tool loop (read tools feed provenance, action tools go to the executor)
+  src/kavach/gemini.py      Gemini adapter (google-genai, manual function calling)
+  src/kavach/provenance.py  "where did this address come from?"
+  src/kavach/executor.py    provenance gate -> decision log -> guarded execution
+  src/kavach/recorder.py    hash-chained flight recorder + on-chain Merkle anchoring
+  src/kavach/cli.py         the `kavach` command
+  scenarios/                attack and benign worlds (YAML)
 docs/superpowers/     design spec and implementation plans
 ```

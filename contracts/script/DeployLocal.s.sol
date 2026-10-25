@@ -51,6 +51,6 @@ contract DeployLocal is Script {
         vm.serializeAddress(obj, "owner", owner);
         string memory json = vm.serializeAddress(obj, "agent", agent);
         vm.createDir("./deployments", true);
-        vm.writeJson(json, "./deployments/local.json");
+        vm.writeJson(json, vm.envOr("DEPLOY_OUT", string("./deployments/local.json")));
     }
 }
