@@ -26,5 +26,6 @@ packages = ["src/kavach"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not live'"  # live Gemini tests are opt-in: uv run pytest -m live
 markers = ["live: calls the real Gemini API (needs GEMINI_API_KEY)"]
 filterwarnings = ["ignore:websockets.legacy is deprecated:DeprecationWarning"]
