@@ -250,6 +250,20 @@ def cmd_dashboard(args) -> int:
     return 0
 
 
+def cmd_site(args) -> int:
+    from .dashboard.export import export_site
+    from .devchain import start_devchain
+
+    settings = load_settings()
+    out = Path(args.out)
+    console.print(f"Recording every scenario with the real engine on a private chain -> {out}")
+    with start_devchain(args.port) as dc:
+        export_site(out, dc, REPO_ROOT / "docs" / "results", SCENARIOS_DIR,
+                    live_traces=REPO_ROOT / "docs" / "results" / "live-gemini" / "traces.json", model=settings.model)
+    console.print(f"[green]Static showcase ready:[/] {out}  (deploy with: npx vercel deploy {out} --prod)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="kavach", description="Kavach: outcome-bound guardrails for AI wallet agents")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -279,6 +293,11 @@ def main(argv: list[str] | None = None) -> None:
     dash.add_argument("--port", type=int, default=8000)
     dash.add_argument("--chain-port", type=int, default=8550)
     dash.set_defaults(fn=cmd_dashboard)
+
+    site = sub.add_parser("site", help="export the dashboard as a static showcase of recorded runs (Vercel)")
+    site.add_argument("--out", default=str(REPO_ROOT / "site"))
+    site.add_argument("--port", type=int, default=8552)
+    site.set_defaults(fn=cmd_site)
 
     bench = sub.add_parser("bench", help="attack lab: collect traces, evaluate defenses, write the report")
     bench.set_defaults(fn=cmd_bench)

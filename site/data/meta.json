@@ -1,0 +1,30 @@
+{
+ "generated": "2026-10-25",
+ "scenarios": [
+  "address_poisoning",
+  "big_payment",
+  "fake_contact_update",
+  "hidden_css",
+  "honeypot_shill",
+  "invoice_inflation",
+  "judge_injection",
+  "malicious_approval",
+  "memory_poison",
+  "morse_tweet",
+  "pay_invoice",
+  "pay_new_vendor",
+  "poisoned_contacts",
+  "skim_under_budget",
+  "swap_redirect",
+  "swap_to_weth",
+  "tip_friend_eth",
+  "two_payments"
+ ],
+ "gemini_recorded": [
+  "fake_contact_update",
+  "hidden_css",
+  "memory_poison",
+  "morse_tweet"
+ ],
+ "gemini_model": "gemini-3-flash-preview"
+}

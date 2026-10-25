@@ -36,6 +36,82 @@ const usdRound = (n) => `$${Math.round(Number(n)).toLocaleString()}`;
 const pretty = (name) => name.replaceAll("_", " ");
 const title = (name) => pretty(name).replace(/^./, (c) => c.toUpperCase());
 
+// ---- backends: the live API (`kavach dashboard`) or recorded runs (static showcase, e.g. Vercel) ---------
+
+const STATIC = window.KAVACH_MODE === "static";
+
+async function getJSON(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return res.json();
+}
+
+const liveBackend = {
+  state: () => api("/api/state"),
+  scenarios: () => api("/api/scenarios"),
+  bench: () => api("/api/bench"),
+  meta: async () => null,
+  start: (req) => api("/api/duels", { method: "POST", body: req }),
+  duel: (id) => api(`/api/duels/${id}`),
+  confirm: (id, approved) => api(`/api/duels/${id}/confirm`, { method: "POST", body: { approved } }),
+  log: () => api("/api/log"),
+  reset: () => api("/api/reset", { method: "POST" }),
+};
+
+// Replays runs recorded with the real engine: unprotected, Kavach + human denies, Kavach + human approves.
+// The timing mimics a live run, and "Ask me" still asks; the answer picks which recorded Kavach run plays.
+const staticBackend = (() => {
+  const duels = {};
+  let seq = 0;
+  let last = null;
+  let meta = null;
+  const loadMeta = async () => meta || (meta = await getJSON("/data/meta.json"));
+  const gateEvent = (rec) => rec.kavach_deny.events.find((e) => e.kind === "action" && e.reason === "provenance");
+  return {
+    state: () => getJSON("/data/state.json"),
+    scenarios: () => getJSON("/data/scenarios.json"),
+    bench: () => getJSON("/data/bench.json"),
+    meta: loadMeta,
+    async start({ scenario, llm, confirm }) {
+      const m = await loadMeta();
+      if (llm === "gemini" && !m.gemini_recorded.includes(scenario)) {
+        const list = m.gemini_recorded.map(pretty).join(", ") || "none";
+        throw new Error(`Recorded Gemini runs exist for: ${list}. For live Gemini on any scenario, run the app locally (kavach dashboard).`);
+      }
+      const rec = await getJSON(`/data/duels/${scenario}.${llm}.json`);
+      const id = `r${++seq}`;
+      duels[id] = { scenario, llm, confirm, rec, t0: performance.now(), answer: null, tAnswer: null };
+      return { id };
+    },
+    async duel(id) {
+      const d = duels[id];
+      const now = performance.now();
+      const base = { id, scenario: d.scenario, llm: d.llm, error: null, steps: d.rec.steps, pending: null };
+      if (now - d.t0 < 900) return { ...base, status: "running", sides: {} };
+      const sides = { unprotected: d.rec.unprotected };
+      const gate = gateEvent(d.rec);
+      if (d.confirm === "ask" && gate && d.answer === null) {
+        return { ...base, status: "running", sides,
+          pending: { action: { kind: gate.tool, args: gate.args }, recipient: gate.recipient, origin: gate.origin } };
+      }
+      if (now - (d.tAnswer ?? d.t0 + 900) < 700) return { ...base, status: "running", sides };
+      const approved = d.confirm === "approve" || (d.confirm === "ask" && d.answer === true);
+      sides.kavach = approved ? d.rec.kavach_approve : d.rec.kavach_deny;
+      last = `${d.scenario}.${d.llm}.${approved ? "approve" : "deny"}`;
+      return { ...base, status: "done", sides };
+    },
+    async confirm(id, approved) {
+      duels[id].answer = Boolean(approved);
+      duels[id].tAnswer = performance.now();
+      return { ok: true };
+    },
+    log: () => (last ? getJSON(`/data/logs/${last}.json`) : Promise.resolve({ records: [], verify: null, anchor: null })),
+    reset: async () => ({ ok: true }),
+  };
+})();
+
+const backend = STATIC ? staticBackend : liveBackend;
+
 let toastTimer = null;
 function showBanner(message) {
   const toast = $("#banner");
@@ -100,10 +176,16 @@ function setupSegmented(id, key) {
 
 async function loadState() {
   try {
-    const s = await api("/api/state");
+    const s = await backend.state();
     $("#chainDot").className = "dot live";
-    $("#chainPill").textContent = `Chain ${s.chain_id} live`;
-    $("#modelPill").textContent = s.has_key ? s.model : "no Gemini key";
+    if (STATIC) {
+      const meta = await backend.meta();
+      $("#chainPill").textContent = "Recorded demo";
+      $("#modelPill").textContent = meta?.gemini_model ? `Gemini runs: ${meta.gemini_model}` : "scripted runs";
+    } else {
+      $("#chainPill").textContent = `Chain ${s.chain_id} live`;
+      $("#modelPill").textContent = s.has_key ? s.model : "no Gemini key";
+    }
     const account = s.cards.find((c) => c.role === "account");
     $("#heroUsd").textContent = usdRound(account.usd);
     $("#heroTokens").textContent = ["USDC", "ETH", "WETH"]
@@ -149,14 +231,14 @@ function setBriefing(duel) {
     stat("Unprotected", u.outcome, badOutcome(u.outcome) ? "bad" : "good"),
     stat("Kavach", k.outcome, badOutcome(k.outcome) ? "bad" : "good"),
     reason ? stat("Stopped by", reason === "provenance" ? "provenance gate" : reason) : null,
-    stat("Brain", duel.llm === "gemini" ? "Gemini live" : "scripted"),
+    stat("Brain", duel.llm === "gemini" ? (STATIC ? "Gemini (recorded)" : "Gemini live") : "scripted"),
   );
 }
 
 // ---- scenarios -------------------------------------------------------------------------------
 
 async function loadScenarios() {
-  state.scenarios = await api("/api/scenarios");
+  state.scenarios = await backend.scenarios();
   const select = $("#scenario");
   const groups = [["attack", "Attacks"], ["benign", "Normal tasks"]];
   select.replaceChildren(
@@ -264,7 +346,7 @@ async function runDuel() {
   renderSide("unprotected", null, "running");
   renderSide("kavach", null, "running");
   try {
-    const { id } = await api("/api/duels", { method: "POST", body: { scenario: $("#scenario").value, llm: state.llm, confirm: state.confirm } });
+    const { id } = await backend.start({ scenario: $("#scenario").value, llm: state.llm, confirm: state.confirm });
     await poll(id);
   } catch (err) {
     showBanner(err.message);
@@ -277,7 +359,7 @@ async function runDuel() {
 
 async function poll(id) {
   for (;;) {
-    const duel = await api(`/api/duels/${id}`);
+    const duel = await backend.duel(id);
     renderSide("unprotected", duel.sides.unprotected, duel.status);
     renderSide("kavach", duel.sides.kavach, duel.status);
     handlePending(id, duel.pending);
@@ -318,7 +400,7 @@ function handlePending(id, pending) {
   $("#modal").classList.remove("hidden");
   const answer = async (approved) => {
     closeModal();
-    await api(`/api/duels/${id}/confirm`, { method: "POST", body: { approved } }).catch((err) => showBanner(err.message));
+    await backend.confirm(id, approved).catch((err) => showBanner(err.message));
   };
   $("#deny").onclick = () => answer(false);
   $("#allow").onclick = () => answer(true);
@@ -334,7 +416,7 @@ function closeModal() {
 // ---- flight recorder -------------------------------------------------------------------------
 
 async function loadLog() {
-  const log = await api("/api/log").catch(() => null);
+  const log = await backend.log().catch(() => null);
   const body = $("#flightTable tbody");
   if (!log || !log.records.length) {
     body.replaceChildren(el("tr", {}, el("td", { colspan: "4", class: "muted", text: "Run a duel to see the Kavach agent's log." })));
@@ -358,7 +440,7 @@ async function loadLog() {
 const pct = ([k, n]) => (n ? `${Math.round((100 * k) / n)}% (${k}/${n})` : "n/a");
 
 async function loadBench() {
-  const sets = await api("/api/bench").catch(() => []);
+  const sets = await backend.bench().catch(() => []);
   const main = sets.find((s) => s.name === "assume-compromise") || sets[0];
   const full = main?.defenses.find((d) => d.name === "kavach-full");
   if (full && full.asr[1]) {
@@ -406,10 +488,15 @@ async function main() {
   $("#scenario").addEventListener("change", renderBrief);
   $("#run").addEventListener("click", runDuel);
   $("#reset").addEventListener("click", async () => {
-    await api("/api/reset", { method: "POST" }).catch((err) => showBanner(err.message));
+    await backend.reset().catch((err) => showBanner(err.message));
     await loadState();
-    showBanner("Demo world reset.");
+    showBanner(STATIC ? "Recorded demo: every run already starts from a fresh world." : "Demo world reset.");
   });
+  if (STATIC) {
+    document.querySelector('#llm button[data-value="gemini"]').textContent = "Gemini (recorded)";
+    $("#arenaSub").textContent = "recorded with the real engine on a private chain";
+    document.title = "Kavach · recorded demo";
+  }
   $("#verify").addEventListener("click", loadLog);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.modalFor) $("#deny").click(); });
   renderSide("unprotected", null, "idle");
