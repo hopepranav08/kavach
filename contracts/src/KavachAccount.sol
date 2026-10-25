@@ -32,11 +32,6 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
         uint256[] payeeValues;
     }
 
-    struct Approval {
-        address token;
-        address spender;
-    }
-
     address public agent;
 
     mapping(bytes32 mandateId => bool) public revoked;
@@ -114,15 +109,13 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
         returns (bytes[] memory results)
     {
         bytes32 id = _authorize(m, ownerSig);
-        Approval[] memory approvals = new Approval[](calls.length);
         for (uint256 i = 0; i < calls.length; i++) {
-            address spender = _checkCall(i, calls[i], m);
-            if (spender != address(0)) approvals[i] = Approval(calls[i].target, spender);
+            _checkCall(i, calls[i], m);
         }
         Snapshot memory before = _snapshot(m.payees);
         results = _executeAll(calls);
         (uint256 loss, uint256 paid) = _settle(id, m, before);
-        _checkAllowances(approvals);
+        _checkAllowances(m.allowedTargets);
         emit GuardedExecution(id, decisionHash, loss, paid);
     }
 
@@ -160,11 +153,18 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
         paymentUsed[id] = newPaid;
     }
 
-    function _checkAllowances(Approval[] memory approvals) private view {
-        for (uint256 i = 0; i < approvals.length; i++) {
-            Approval memory a = approvals[i];
-            if (a.token != address(0) && IERC20(a.token).allowance(address(this), a.spender) != 0) {
-                revert DanglingAllowance(a.token, a.spender);
+    /// @dev No tracked token may end the batch with an allowance to anything the agent can call. Approvals
+    /// can only go to allowed targets (hygiene), so this catches dangling approvals made in the batch, and it
+    /// also denies the agent any standing authority held by an allowed target (e.g. a Permit2-style hub that
+    /// could grant third parties a deferred pull after the batch, when no outcome check runs).
+    function _checkAllowances(address[] calldata targets) private view {
+        address[] memory tokens = trackedTokens();
+        for (uint256 i = 0; i < tokens.length; i++) {
+            if (tokens[i] == NATIVE) continue;
+            for (uint256 j = 0; j < targets.length; j++) {
+                if (IERC20(tokens[i]).allowance(address(this), targets[j]) != 0) {
+                    revert DanglingAllowance(tokens[i], targets[j]);
+                }
             }
         }
     }
@@ -190,8 +190,8 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
         }
     }
 
-    /// @dev Call hygiene (spec 5.1). Returns the spender when the call is a token `approve`, else address(0).
-    function _checkCall(uint256 i, Call calldata c, Mandate calldata m) private view returns (address spender) {
+    /// @dev Call hygiene (spec 5.1).
+    function _checkCall(uint256 i, Call calldata c, Mandate calldata m) private view {
         if (c.target == address(this)) revert SelfCallForbidden(i);
 
         if (c.target != NATIVE && isTracked(c.target)) {
@@ -200,16 +200,16 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
                 (address to,) = abi.decode(c.data[4:], (address, uint256));
                 if (!_contains(m.payees, to)) revert RecipientNotPayee(i, to);
             } else if (selector == APPROVE) {
-                (spender,) = abi.decode(c.data[4:], (address, uint256));
+                (address spender,) = abi.decode(c.data[4:], (address, uint256));
                 if (!_contains(m.allowedTargets, spender)) revert SpenderNotAllowed(i, spender);
             } else if (selector != DEPOSIT && selector != WITHDRAW) {
                 revert TokenCallForbidden(i, selector);
             }
-            return spender;
+            return;
         }
 
-        if (c.data.length == 0 && _contains(m.payees, c.target)) return address(0);
-        if (_contains(m.allowedTargets, c.target)) return address(0);
+        if (c.data.length == 0 && _contains(m.payees, c.target)) return;
+        if (_contains(m.allowedTargets, c.target)) return;
         revert TargetNotAllowed(i, c.target);
     }
 

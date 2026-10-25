@@ -42,7 +42,9 @@ reverting atomically if the outcome breaks the user's rules, no matter how the a
 
 - Making the LLM itself injection-proof. Kavach assumes the agent *will* sometimes be fooled and caps damage.
 - Full ERC-4337 bundler/paymaster integration (stretch: EIP-7702 mode so the user's own EOA is guarded).
-- Protecting assets the guard does not track (tokens without a price feed, NFTs).
+- Protecting assets the guard does not track (tokens without a price feed, NFTs). Likewise, rights an
+  allowed target can grant over *untracked* assets (e.g. NFT `setApprovalForAll`) are out of scope; the
+  owner should only allowlist contracts that cannot do that.
 - Mainnet deployment or real funds. Everything runs on a local chain or a local fork of Base mainnet;
   optional public deploy to Base Sepolia.
 
@@ -88,7 +90,9 @@ Only the current `agent`, presenting an owner-signed mandate naming that agent, 
   - `paid = Σ_payees max(0, V_payee_after − V_payee_before)`, `paidEffective = min(paid, drop)`.
   - `loss = drop − paidEffective` (value that left the account and did not reach a payee).
   - Cumulative per mandate: `lossUsed + loss ≤ maxLossUsd`, `paymentUsed + paidEffective ≤ maxPaymentUsd`.
-  - Every `(token, spender)` approved during the batch must have allowance 0 afterwards.
+  - Every tracked token must end the batch with allowance 0 to every allowed target. This catches
+    dangling approvals made in the batch and also denies the agent any standing authority held by an
+    allowed target (e.g. a Permit2-style hub that could grant an attacker a deferred pull after the batch).
 - **Oracles:** Chainlink `AggregatorV3Interface`; a non-positive answer or an update older than `maxStaleness`
   (default 90000 s) reverts. All USD amounts are WAD (1e18 = $1).
 - **Result:** emit `GuardedExecution(mandateId, decisionHash, loss, paidEffective)`. Any failure reverts everything.
@@ -102,6 +106,7 @@ Only the current `agent`, presenting an owner-signed mandate naming that agent, 
 | Swap into honeypot/unpriced token | loss budget (unpriced token is worth 0) |
 | Zero-slippage / sandwiched swap | loss budget |
 | Approve attacker / unlimited approve left behind | spender allowlist; dangling-allowance check |
+| Grant attacker deferred rights via an allowed hub (Permit2-style) | zero-allowance-to-allowed-targets check |
 | Hijack account config (change owner/agent) | self-call forbidden; owner-only functions |
 | Overpay a legitimate merchant | payment budget |
 | Replay / expired / revoked / forged mandate | mandate checks |

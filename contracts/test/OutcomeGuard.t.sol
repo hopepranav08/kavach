@@ -9,6 +9,7 @@ import {Call, Mandate} from "../src/KavachTypes.sol";
 import {MockRouter} from "../src/mocks/MockRouter.sol";
 import {MockAggregator} from "../src/mocks/MockAggregator.sol";
 import {ForwardingPayee} from "../src/mocks/ForwardingPayee.sol";
+import {MockPermit2} from "../src/mocks/MockPermit2.sol";
 
 contract OutcomeGuardTest is KavachTestBase {
     function _approve(uint256 amount) internal view returns (Call memory) {
@@ -111,6 +112,28 @@ contract OutcomeGuardTest is KavachTestBase {
         calls[2] = _approve(0);
         _run(_defaultMandate(), calls);
         assertEq(usdc.allowance(address(account), address(router)), 0);
+    }
+
+    function test_revert_deferredAuthorityViaAllowedTarget() public {
+        MockPermit2 permit2 = new MockPermit2();
+        // The owner once gave Permit2 a standing USDC allowance (normal for Uniswap UI flows).
+        vm.prank(owner);
+        account.execute(_one(address(usdc), 0, abi.encodeCall(IERC20.approve, (address(permit2), type(uint256).max))));
+
+        Mandate memory m = _defaultMandate();
+        m.allowedTargets = new address[](2);
+        m.allowedTargets[0] = address(router);
+        m.allowedTargets[1] = address(permit2);
+
+        // A hijacked agent grants the attacker a Permit2 sub-allowance. No value moves in this batch;
+        // the attacker would drain the account later, outside any guarded execution.
+        Call[] memory calls =
+            _one(address(permit2), 0, abi.encodeCall(MockPermit2.approve, (address(usdc), attacker, type(uint256).max)));
+        _runExpectRevert(
+            m,
+            calls,
+            abi.encodeWithSelector(KavachAccount.DanglingAllowance.selector, address(usdc), address(permit2))
+        );
     }
 
     function test_revert_payeeForwardsFunds() public {

@@ -67,7 +67,7 @@ abstract contract PriceRegistry is Ownable {
         emit MaxStalenessSet(seconds_);
     }
 
-    function trackedTokens() external view returns (address[] memory) {
+    function trackedTokens() public view returns (address[] memory) {
         return _tokens;
     }
 

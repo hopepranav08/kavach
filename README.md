@@ -15,7 +15,7 @@ Design: [`docs/superpowers/specs/2026-10-25-kavach-design.md`](docs/superpowers/
 
 | Part | State |
 |---|---|
-| Guard contracts (`contracts/`) | done: 56 unit tests + 2 tests against real Base mainnet Uniswap/Chainlink |
+| Guard contracts (`contracts/`) | done: 57 unit tests + 2 tests against real Base mainnet Uniswap/Chainlink |
 | Agent runtime + provenance + flight recorder (`agent/`) | next |
 | Attack lab + evaluation (`bench/`) | planned |
 | Dashboard + demo (`dashboard/`) | planned |
@@ -44,7 +44,7 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git clone --recurse-submodules <repo-url> && cd seminar-project/contracts
 # (already cloned without submodules? run: git submodule update --init --recursive)
 
-forge test                                              # 56 unit tests (fork tests skip)
+forge test                                              # 57 unit tests (fork tests skip)
 BASE_RPC_URL=https://mainnet.base.org forge test --mc BaseFork -vv   # real Uniswap + Chainlink
 forge test --gas-report                                 # gas numbers for the report
 ```
