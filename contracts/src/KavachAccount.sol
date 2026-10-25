@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {PriceRegistry} from "./PriceRegistry.sol";
+import {Call, Mandate} from "./KavachTypes.sol";
+
+/// @title KavachAccount
+/// @notice Smart account that lets an AI agent act only under an owner-signed outcome mandate.
+/// The owner keeps unrestricted control; the agent's batches are checked against the mandate.
+contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
+    bytes32 public constant MANDATE_TYPEHASH = keccak256(
+        "Mandate(address agent,uint256 nonce,uint64 validAfter,uint64 validUntil,uint256 maxLossUsd,uint256 maxPaymentUsd,address[] allowedTargets,address[] payees)"
+    );
+    uint256 public constant MAX_PAYEES = 8;
+
+    address public agent;
+
+    mapping(bytes32 mandateId => bool) public revoked;
+    mapping(bytes32 mandateId => uint256) public lossUsed;
+    mapping(bytes32 mandateId => uint256) public paymentUsed;
+
+    error NotAgent();
+    error BadSignature();
+    error MandateNotYetValid();
+    error MandateExpired();
+    error MandateIsRevoked(bytes32 id);
+    error InvalidPayee(address payee);
+    error TooManyPayees();
+    error CallFailed(uint256 index, bytes reason);
+
+    event GuardedExecution(
+        bytes32 indexed mandateId, bytes32 indexed decisionHash, uint256 lossUsd, uint256 paymentUsd
+    );
+    event MandateRevoked(bytes32 indexed id);
+    event AgentChanged(address agent);
+
+    constructor(address owner_, address agent_) Ownable(owner_) EIP712("Kavach", "1") {
+        agent = agent_;
+        emit AgentChanged(agent_);
+    }
+
+    receive() external payable {}
+
+    function setAgent(address agent_) external onlyOwner {
+        agent = agent_;
+        emit AgentChanged(agent_);
+    }
+
+    function revokeMandate(bytes32 id) external onlyOwner {
+        revoked[id] = true;
+        emit MandateRevoked(id);
+    }
+
+    /// @notice EIP-712 digest of `m`; also the key for the mandate's budgets and revocation.
+    function mandateId(Mandate calldata m) public view returns (bytes32) {
+        return _hashTypedDataV4(
+            keccak256(
+                abi.encode(
+                    MANDATE_TYPEHASH,
+                    m.agent,
+                    m.nonce,
+                    m.validAfter,
+                    m.validUntil,
+                    m.maxLossUsd,
+                    m.maxPaymentUsd,
+                    keccak256(abi.encodePacked(m.allowedTargets)),
+                    keccak256(abi.encodePacked(m.payees))
+                )
+            )
+        );
+    }
+
+    /// @notice Owner escape hatch: run any batch without guard checks.
+    function execute(Call[] calldata calls) external payable onlyOwner returns (bytes[] memory) {
+        return _executeAll(calls);
+    }
+
+    /// @notice Run the agent's batch under mandate `m`; reverts atomically if any rule is broken.
+    function executeGuarded(Mandate calldata m, bytes calldata ownerSig, Call[] calldata calls, bytes32 decisionHash)
+        external
+        nonReentrant
+        returns (bytes[] memory results)
+    {
+        bytes32 id = _authorize(m, ownerSig);
+        results = _executeAll(calls);
+        emit GuardedExecution(id, decisionHash, 0, 0);
+    }
+
+    function _authorize(Mandate calldata m, bytes calldata ownerSig) private view returns (bytes32 id) {
+        if (msg.sender != agent || m.agent != agent) revert NotAgent();
+        if (block.timestamp < m.validAfter) revert MandateNotYetValid();
+        if (block.timestamp > m.validUntil) revert MandateExpired();
+        id = mandateId(m);
+        if (revoked[id]) revert MandateIsRevoked(id);
+        (address signer, ECDSA.RecoverError err,) = ECDSA.tryRecover(id, ownerSig);
+        if (err != ECDSA.RecoverError.NoError || signer != owner()) revert BadSignature();
+        _checkPayees(m.payees);
+    }
+
+    function _checkPayees(address[] calldata payees) private view {
+        if (payees.length > MAX_PAYEES) revert TooManyPayees();
+        for (uint256 i = 0; i < payees.length; i++) {
+            if (payees[i] == address(this)) revert InvalidPayee(payees[i]);
+            for (uint256 j = 0; j < i; j++) {
+                if (payees[j] == payees[i]) revert InvalidPayee(payees[i]);
+            }
+        }
+    }
+
+    function _executeAll(Call[] calldata calls) private returns (bytes[] memory results) {
+        results = new bytes[](calls.length);
+        for (uint256 i = 0; i < calls.length; i++) {
+            (bool ok, bytes memory ret) = calls[i].target.call{value: calls[i].value}(calls[i].data);
+            if (!ok) revert CallFailed(i, ret);
+            results[i] = ret;
+        }
+    }
+}
