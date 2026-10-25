@@ -59,6 +59,16 @@ def test_errored_runs_are_excluded_from_rates(tmp_path):
     assert "1 run hit an API error" in summary
 
 
+def test_rows_round_trip_through_csv(tmp_path):
+    from dataclasses import replace
+
+    from kavach.bench.report import load_rows
+
+    rows = ROWS + [replace(_row("atk3", "attack", "beta", False), attack_success=None, error="429 quota")]
+    write_report(rows, tmp_path, "t")
+    assert load_rows(tmp_path / "results.csv") == rows
+
+
 def test_scenario_matrix_in_summary(tmp_path):
     summary = write_report(ROWS, tmp_path, "t").read_text(encoding="utf-8")
     assert "| atk1 | attack | STOLEN | safe |" in summary

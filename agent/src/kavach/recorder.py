@@ -49,6 +49,27 @@ def _record_hash(seq: int, ts: float, kind: str, payload: dict, prev_hash: str) 
     return "0x" + keccak(_canonical(body)).hex()
 
 
+def summarize(record: Record) -> str:
+    """One human-readable line per record, for the CLI and the dashboard."""
+    p = record.payload
+    if record.kind == "decision":
+        verdict = p.get("recipient_verdict") or {}
+        if verdict.get("invented"):
+            origin = "invented by the model"
+        else:
+            origin = ", ".join(f"{o['kind']} {o['ref']}" for o in verdict.get("origins", [])) or "-"
+        return f"{p['action']['kind']} -> {p.get('recipient')} (from: {origin})"
+    if record.kind == "result":
+        return f"{p.get('status')} {p.get('error') or p.get('reason') or ''}".strip()
+    if record.kind == "confirmation":
+        return f"human {'approved' if p.get('approved') else 'denied'}"
+    if record.kind == "run_start":
+        return f"{p['world']} [{p['mode']}]"
+    if record.kind == "run_end":
+        return f"agent finished: {p.get('final_text') or '-'}"[:100]
+    return ", ".join(f"{k}={v}" for k, v in p.items())[:80]
+
+
 def merkle_root(leaves: list[bytes]) -> bytes:
     """Ordered binary Merkle root: parent = keccak(left || right); an odd level duplicates its last node."""
     if not leaves:

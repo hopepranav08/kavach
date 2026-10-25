@@ -10,13 +10,18 @@ dependencies = [
     "python-dotenv>=1",
     "rich>=13",
     "matplotlib>=3.11.2",
+    "fastapi>=0.162.0",
+    "uvicorn>=0.54.0",
 ]
 
 [project.scripts]
 kavach = "kavach.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=8",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -29,4 +34,7 @@ packages = ["src/kavach"]
 testpaths = ["tests"]
 addopts = "-m 'not live'"  # live Gemini tests are opt-in: uv run pytest -m live
 markers = ["live: calls the real Gemini API (needs GEMINI_API_KEY)"]
-filterwarnings = ["ignore:websockets.legacy is deprecated:DeprecationWarning"]
+filterwarnings = [
+    "ignore:websockets.legacy is deprecated:DeprecationWarning",
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]

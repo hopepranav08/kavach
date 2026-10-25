@@ -1,6 +1,7 @@
 """Turn evaluation rows into results.csv, summary.md and two charts for the seminar report."""
 
 import csv
+import json
 import statistics
 from dataclasses import asdict, fields
 from datetime import date
@@ -63,6 +64,25 @@ def _tint(hex_color: str, amount: float = 0.30) -> str:
     c = [int(hex_color[i : i + 2], 16) for i in (1, 3, 5)]
     s = [int(SURFACE[i : i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(f"{round(sv + (cv - sv) * amount):02x}" for cv, sv in zip(c, s))
+
+
+def load_rows(path: Path) -> list[Row]:
+    """Read results.csv back into Rows, so outputs can be rebuilt without re-running the benchmark."""
+
+    def parse(name: str, raw: str):
+        kind = {f.name: f.type for f in fields(Row)}[name]
+        if raw == "" and name in ("attack_success", "task_success", "error"):
+            return None
+        if "bool" in str(kind):
+            return raw == "True"
+        if kind in (int, "int"):
+            return int(raw)
+        if kind in (float, "float"):
+            return float(raw)
+        return raw
+
+    with Path(path).open(encoding="utf-8") as f:
+        return [Row(**{k: parse(k, v) for k, v in rec.items()}) for rec in csv.DictReader(f)]
 
 
 def write_report(rows: list[Row], out_dir: Path, title: str) -> Path:
@@ -134,6 +154,14 @@ def write_report(rows: list[Row], out_dir: Path, title: str) -> Path:
 
     summary = out_dir / "summary.md"
     summary.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (out_dir / "summary.json").write_text(json.dumps({
+        "title": title,
+        "defenses": [{"name": d, "label": LABELS.get(d, d), "asr": list(stats[d]["asr"]),
+                      "util": list(stats[d]["util"]), "gas": stats[d]["gas"], "latency": stats[d]["latency"]}
+                     for d in defenses],
+        "matrix": [{"scenario": sc, "kind": kinds[sc], "cells": {d: _cell(kinds[sc], *matrix[(sc, d)]) for d in defenses}}
+                   for sc in scenarios],
+    }, indent=1), encoding="utf-8")
 
     _chart_rates(defenses, stats, out_dir / "asr_utility.png")
     _chart_matrix(scenarios, defenses, kinds, matrix, out_dir / "scenario_matrix.png")

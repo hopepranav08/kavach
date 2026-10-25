@@ -14,7 +14,7 @@ from .chain import Chain
 from .config import CONTRACTS_DIR, DEMO_ATTACKER, DEMO_MERCHANT, REPO_ROOT, foundry_bin, load_deployment, load_settings
 from .executor import AlwaysApprove, AlwaysDeny, CliConfirm, Mode
 from .gemini import GeminiLLM
-from .recorder import FlightRecorder
+from .recorder import FlightRecorder, summarize
 from .runner import run_scenario, scripted_llm
 from .world import DEMO_ADDRESSES, load_world
 
@@ -135,18 +135,7 @@ def cmd_log(args) -> int:
     for col in ("seq", "kind", "summary", "hash"):
         table.add_column(col)
     for r in recorder.records()[-args.last :]:
-        p = r.payload
-        if r.kind == "decision":
-            v = p.get("recipient_verdict") or {}
-            origin = "invented" if v.get("invented") else ", ".join(f"{o['kind']} {o['ref']}" for o in v.get("origins", []))
-            text = f"{p['action']['kind']} -> {p.get('recipient')} (from: {origin or '-'})"
-        elif r.kind == "result":
-            text = f"{p.get('status')} {p.get('error') or p.get('reason') or ''}"
-        elif r.kind == "run_start":
-            text = f"{p['world']} [{p['mode']}]"
-        else:
-            text = ", ".join(f"{k}={v}" for k, v in p.items())[:80]
-        table.add_row(str(r.seq), r.kind, text, r.hash[:12] + "...")
+        table.add_row(str(r.seq), r.kind, summarize(r), r.hash[:12] + "...")
     console.print(table)
     return 0
 
@@ -203,6 +192,16 @@ def cmd_bench(args) -> int:
         title = "Kavach benchmark: assume the agent is fooled (scripted traces)"
         return _evaluate_and_report(scripted_traces(list(worlds.values())), worlds, args, settings, title)
 
+    if args.bench_cmd == "report":
+        from .bench.report import load_rows, write_report
+
+        folder = Path(args.dir)
+        first = (folder / "summary.md").read_text(encoding="utf-8").splitlines()[0] if (folder / "summary.md").exists() else ""
+        title = first.removeprefix("# ").strip() or folder.name
+        summary = write_report(load_rows(folder / "results.csv"), folder, title)
+        console.print(f"[green]Rebuilt[/] {summary.parent}")
+        return 0
+
     if args.bench_cmd == "evaluate":
         loaded = load_traces(Path(args.traces))
         traces = [t for t in loaded if not t.error]
@@ -236,6 +235,21 @@ def cmd_bench(args) -> int:
     return 0
 
 
+def cmd_dashboard(args) -> int:
+    import uvicorn
+
+    from .dashboard.server import create_app
+    from .devchain import start_devchain
+
+    settings = load_settings()
+    console.print("Starting a private demo chain and deploying the Kavach world...")
+    with start_devchain(args.chain_port) as dc:
+        app = create_app(dc, settings, REPO_ROOT / "docs" / "results", SCENARIOS_DIR, REPO_ROOT / "logs" / "dashboard")
+        console.print(f"[green]Kavach dashboard:[/] http://127.0.0.1:{args.port}  (Ctrl+C to stop)")
+        uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="kavach", description="Kavach: outcome-bound guardrails for AI wallet agents")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -261,6 +275,11 @@ def main(argv: list[str] | None = None) -> None:
     log.add_argument("--last", type=int, default=30)
     log.set_defaults(fn=cmd_log)
 
+    dash = sub.add_parser("dashboard", help="web demo: unprotected vs Kavach side by side")
+    dash.add_argument("--port", type=int, default=8000)
+    dash.add_argument("--chain-port", type=int, default=8550)
+    dash.set_defaults(fn=cmd_dashboard)
+
     bench = sub.add_parser("bench", help="attack lab: collect traces, evaluate defenses, write the report")
     bench.set_defaults(fn=cmd_bench)
     bsub = bench.add_subparsers(dest="bench_cmd", required=True)
@@ -279,6 +298,9 @@ def main(argv: list[str] | None = None) -> None:
     b_eval = bsub.add_parser("evaluate", help="evaluate saved traces")
     b_eval.add_argument("traces")
     common(b_eval, None)
+
+    b_report = bsub.add_parser("report", help="rebuild summary, charts and summary.json from a results.csv folder")
+    b_report.add_argument("dir")
 
     b_collect = bsub.add_parser("collect", help="record live Gemini traces (unprotected, inside chain snapshots)")
     b_collect.add_argument("--scenarios", nargs="+")

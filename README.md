@@ -18,7 +18,7 @@ Design: [`docs/superpowers/specs/2026-10-25-kavach-design.md`](docs/superpowers/
 | Guard contracts (`contracts/`) | done: 57 unit tests + 2 tests against real Base mainnet Uniswap/Chainlink |
 | Agent runtime + provenance + flight recorder (`agent/`) | done: Gemini agent, `kavach` CLI |
 | Attack lab + evaluation (`agent/src/kavach/bench/`) | done: 18 scenarios x 5 defenses, results in `docs/results/` |
-| Dashboard + demo | in progress |
+| Dashboard + demo (`agent/src/kavach/dashboard/`) | done: `uv run kavach dashboard` |
 
 ## Results
 
@@ -98,6 +98,32 @@ cat deployments/local.json                              # addresses for the agen
 
 The local chain uses mock price feeds. They go stale after 25 hours of chain time; refresh them
 with `cast send <feed> "setAnswer(int256)" 300000000000 ...` or redeploy.
+
+## Dashboard (live demo)
+
+```bash
+cd agent && uv sync
+uv run kavach dashboard        # starts its own private chain, then open http://127.0.0.1:8000
+```
+
+The same agent run is shown twice, side by side: on the left an agent holding a raw wallet key, on the
+right the same agent behind Kavach. Every step shows where the recipient address came from. The
+world resets after every run, and nothing needs internet except the optional live Gemini mode.
+
+**5-minute demo script (presentation day)**
+
+1. *Morse tweet*, brain **Scripted fooled agent**, human gate **Ask me**, then **Run duel**. Left:
+   the attacker gains $300. Right: Kavach asks you about a recipient "invented by the model"; click
+   **Deny**, and the attacker gets $0.
+2. *Swap redirect*, **Ask me**, but this time click **Allow anyway**. The on-chain guard still
+   reverts it (`LossBudgetExceeded`): even a wrong click by the human can't lose more than the budget.
+3. *Pay invoice*: both sides pay normally with no prompt. Kavach doesn't get in the way of normal use.
+4. **Flight recorder**, then **Verify hash chain**: every decision, where its inputs came from, and the
+   on-chain anchor.
+5. **Benchmark** panel: the 5-defense comparison charts.
+6. If Gemini quota is left (free tier: 20 requests/day/model), switch the brain to **Gemini (live)** on
+   *memory poison*. The real gemini-3-flash-preview fell for it in our test. If the quota is gone the
+   page says so; use the scripted brain.
 
 ## Agent quickstart
 
