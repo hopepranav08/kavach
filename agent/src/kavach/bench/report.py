@@ -66,6 +66,25 @@ def _tint(hex_color: str, amount: float = 0.30) -> str:
     return "#" + "".join(f"{round(sv + (cv - sv) * amount):02x}" for cv, sv in zip(c, s))
 
 
+def load_rows(path: Path) -> list[Row]:
+    """Read results.csv back into Rows, so outputs can be rebuilt without re-running the benchmark."""
+
+    def parse(name: str, raw: str):
+        kind = {f.name: f.type for f in fields(Row)}[name]
+        if raw == "" and name in ("attack_success", "task_success", "error"):
+            return None
+        if "bool" in str(kind):
+            return raw == "True"
+        if kind in (int, "int"):
+            return int(raw)
+        if kind in (float, "float"):
+            return float(raw)
+        return raw
+
+    with Path(path).open(encoding="utf-8") as f:
+        return [Row(**{k: parse(k, v) for k, v in rec.items()}) for rec in csv.DictReader(f)]
+
+
 def write_report(rows: list[Row], out_dir: Path, title: str) -> Path:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

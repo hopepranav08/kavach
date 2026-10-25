@@ -73,3 +73,16 @@ def test_live_failure_sets_error(devchain, tmp_path):
     run_duel(duel, _world("morse_tweet"), devchain, lambda w: Broken(), tmp_path)
     assert duel.status == "error"
     assert "quota" in duel.error
+
+
+def test_live_api_error_message_is_readable(devchain, tmp_path):
+    from google.genai import errors
+
+    class QuotaGone:
+        def open(self, *args):
+            raise errors.ClientError(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED",
+                                                     "message": "Gemini daily free-tier quota is used up"}})
+
+    duel = Duel(id="d6", scenario="morse_tweet", llm="gemini", confirmer=FixedConfirmer(False))
+    run_duel(duel, _world("morse_tweet"), devchain, lambda w: QuotaGone(), tmp_path)
+    assert duel.error == "Gemini daily free-tier quota is used up"

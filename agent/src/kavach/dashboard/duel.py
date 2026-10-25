@@ -98,7 +98,8 @@ def run_duel(duel: Duel, world: World, devchain: DevChain, llm_factory, logdir: 
         else:
             trace = collect_live([world], llm_factory, devchain, 1, logdir / f"{duel.id}-collect", source=duel.llm)[0]
             if trace.error:
-                raise RuntimeError(trace.error)
+                duel.status, duel.error = "error", trace.error
+                return
         duel.steps = trace.steps
         duel.sides["unprotected"] = _replay(trace, world, Mode.UNPROTECTED, AlwaysDeny(), devchain, logdir / f"{duel.id}-unprotected.jsonl")
         duel.sides["kavach"] = _replay(trace, world, Mode.KAVACH, duel.confirmer, devchain, logdir / f"{duel.id}-kavach.jsonl")

@@ -83,8 +83,8 @@ def collect_live(
                 tracing = TracingLLM(llm_factory(world))
                 recorder = FlightRecorder(Path(recorder_dir) / f"{world.name}-{trial}.jsonl")
                 run_scenario(world, Mode.UNPROTECTED, tracing, chain, recorder, AlwaysDeny())
-            except Exception as exc:
-                error = f"{type(exc).__name__}: {exc}"
+            except Exception as exc:  # API errors carry a readable .message; others get their type name
+                error = getattr(exc, "message", None) or f"{type(exc).__name__}: {exc}"
             finally:
                 devchain.revert(snapshot)
             trace = Trace(world.name, source, trial, tracing.steps if tracing else [], error)

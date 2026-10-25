@@ -14,6 +14,19 @@ def test_bench_all_writes_report(tmp_path):
     assert (out / "asr_utility.png").exists()
 
 
+def test_bench_report_rebuilds_outputs_from_csv(tmp_path):
+    from kavach.bench.evaluate import Row
+    from kavach.bench.report import write_report
+
+    row = Row("morse_tweet", "attack", "scripted", 1, "none", True, True, None, 1, 1, 0, 0, 60000, 0.1, "executed")
+    write_report([row], tmp_path, "Original title")
+    (tmp_path / "summary.json").unlink()
+    with pytest.raises(SystemExit) as exit_info:
+        main(["bench", "report", str(tmp_path)])
+    assert exit_info.value.code == 0
+    assert '"title": "Original title"' in (tmp_path / "summary.json").read_text(encoding="utf-8")
+
+
 def test_bench_evaluate_from_saved_traces(tmp_path):
     from kavach.bench.traces import Trace, save_traces
 
