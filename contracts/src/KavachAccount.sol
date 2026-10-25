@@ -24,6 +24,19 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
     bytes4 private constant DEPOSIT = bytes4(keccak256("deposit()"));
     bytes4 private constant WITHDRAW = bytes4(keccak256("withdraw(uint256)"));
 
+    /// @dev Oracle-priced state captured before the agent's calls run. Prices are reused after, so the
+    /// before/after comparison measures only quantity changes.
+    struct Snapshot {
+        uint256[] prices;
+        uint256 value;
+        uint256[] payeeValues;
+    }
+
+    struct Approval {
+        address token;
+        address spender;
+    }
+
     address public agent;
 
     mapping(bytes32 mandateId => bool) public revoked;
@@ -43,6 +56,9 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
     error TokenCallForbidden(uint256 index, bytes4 selector);
     error RecipientNotPayee(uint256 index, address to);
     error SpenderNotAllowed(uint256 index, address spender);
+    error LossBudgetExceeded(uint256 used, uint256 budget);
+    error PaymentBudgetExceeded(uint256 used, uint256 budget);
+    error DanglingAllowance(address token, address spender);
 
     event GuardedExecution(
         bytes32 indexed mandateId, bytes32 indexed decisionHash, uint256 lossUsd, uint256 paymentUsd
@@ -98,11 +114,59 @@ contract KavachAccount is PriceRegistry, EIP712, ReentrancyGuard {
         returns (bytes[] memory results)
     {
         bytes32 id = _authorize(m, ownerSig);
+        Approval[] memory approvals = new Approval[](calls.length);
         for (uint256 i = 0; i < calls.length; i++) {
-            _checkCall(i, calls[i], m);
+            address spender = _checkCall(i, calls[i], m);
+            if (spender != address(0)) approvals[i] = Approval(calls[i].target, spender);
         }
+        Snapshot memory before = _snapshot(m.payees);
         results = _executeAll(calls);
-        emit GuardedExecution(id, decisionHash, 0, 0);
+        (uint256 loss, uint256 paid) = _settle(id, m, before);
+        _checkAllowances(approvals);
+        emit GuardedExecution(id, decisionHash, loss, paid);
+    }
+
+    function _snapshot(address[] calldata payees) private view returns (Snapshot memory s) {
+        s.prices = _readPrices();
+        s.value = _valueAt(address(this), s.prices);
+        s.payeeValues = new uint256[](payees.length);
+        for (uint256 j = 0; j < payees.length; j++) {
+            s.payeeValues[j] = _valueAt(payees[j], s.prices);
+        }
+    }
+
+    /// @dev Outcome invariants (spec 5.1): value that left the account and did not reach a payee is loss;
+    /// value that reached a payee is payment. Both are charged against the mandate's cumulative budgets.
+    function _settle(bytes32 id, Mandate calldata m, Snapshot memory s)
+        private
+        returns (uint256 loss, uint256 paid)
+    {
+        uint256 valueAfter = _valueAt(address(this), s.prices);
+        uint256 drop = s.value > valueAfter ? s.value - valueAfter : 0;
+
+        uint256 payeeGain;
+        for (uint256 j = 0; j < m.payees.length; j++) {
+            uint256 payeeAfter = _valueAt(m.payees[j], s.prices);
+            if (payeeAfter > s.payeeValues[j]) payeeGain += payeeAfter - s.payeeValues[j];
+        }
+        paid = payeeGain < drop ? payeeGain : drop;
+        loss = drop - paid;
+
+        uint256 newLoss = lossUsed[id] + loss;
+        if (newLoss > m.maxLossUsd) revert LossBudgetExceeded(newLoss, m.maxLossUsd);
+        uint256 newPaid = paymentUsed[id] + paid;
+        if (newPaid > m.maxPaymentUsd) revert PaymentBudgetExceeded(newPaid, m.maxPaymentUsd);
+        lossUsed[id] = newLoss;
+        paymentUsed[id] = newPaid;
+    }
+
+    function _checkAllowances(Approval[] memory approvals) private view {
+        for (uint256 i = 0; i < approvals.length; i++) {
+            Approval memory a = approvals[i];
+            if (a.token != address(0) && IERC20(a.token).allowance(address(this), a.spender) != 0) {
+                revert DanglingAllowance(a.token, a.spender);
+            }
+        }
     }
 
     function _authorize(Mandate calldata m, bytes calldata ownerSig) private view returns (bytes32 id) {
