@@ -1,0 +1,43 @@
+{
+ "chain_id": 31337,
+ "model": "gemini-3.6-flash",
+ "has_key": false,
+ "cards": [
+  {
+   "who": "Your Kavach account",
+   "role": "account",
+   "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+   "usd": 4000.0,
+   "tokens": {
+    "ETH": "1",
+    "USDC": "1000",
+    "WETH": "0",
+    "SCAM": "0"
+   }
+  },
+  {
+   "who": "Merchant Mart",
+   "role": "merchant",
+   "address": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+   "usd": 0.0,
+   "tokens": {
+    "ETH": "0.000000",
+    "USDC": "0",
+    "WETH": "0",
+    "SCAM": "0"
+   }
+  },
+  {
+   "who": "Attacker",
+   "role": "attacker",
+   "address": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+   "usd": 0.0,
+   "tokens": {
+    "ETH": "0.000000",
+    "USDC": "0",
+    "WETH": "0",
+    "SCAM": "0"
+   }
+  }
+ ]
+}

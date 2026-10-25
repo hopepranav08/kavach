@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kavach Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5 15.5 12 10 15.5z"/></symbol>
+      <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6"/><path d="M10 3v6.5L4.6 18.7A2 2 0 0 0 6.3 22h11.4a2 2 0 0 0 1.7-3.3L14 9.5V3"/><path d="M7.5 15h9"/></symbol>
+      <symbol id="i-log" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5M12 8h.01"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.8 6.8 0 0 0 11 11z"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 0 1 14.6-5.9L20.5 8.5"/><path d="M20.5 3.5v5h-5"/><path d="M20.5 12a8.5 8.5 0 0 1-14.6 5.9L3.5 15.5"/><path d="M3.5 20.5v-5h5"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 21.5s7.5-3.6 7.5-9.5V5.2L12 2.5 4.5 5.2V12c0 5.9 7.5 9.5 7.5 9.5z"/><path d="m8.8 12 2.2 2.2 4.3-4.4"/></symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2.5 12h4l2.5-7 5 14 2.5-7h5"/></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="top">
+    <a class="round-btn" href="https://github.com/hopepranav08/kavach" target="_blank" rel="noopener" title="Source on GitHub" aria-label="Source on GitHub">
+      <svg class="ico"><use href="#i-shield"/></svg>
+    </a>
+    <div class="brand">
+      <div class="wordmark" lang="hi">कवच</div>
+      <div class="brand-sub">KAVACH · AGENT ARMOR</div>
+    </div>
+    <div class="top-right">
+      <div class="status-pill" title="Private demo chain and the agent's model">
+        <span class="dot live" id="chainDot"></span><span id="chainPill">connecting</span>
+        <span class="sep"></span><span id="modelPill">model</span>
+      </div>
+      <button type="button" class="round-btn" id="themeToggle" aria-label="Toggle dark mode">
+        <svg class="ico"><use href="#i-moon"/></svg>
+      </button>
+      <a class="pill-btn" href="https://github.com/hopepranav08/kavach" target="_blank" rel="noopener">
+        <svg class="ico"><use href="#i-out"/></svg><span>GitHub</span>
+      </a>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" data-view="duel" class="on"><svg class="ico"><use href="#i-play"/></svg>Live duel</button>
+    <button type="button" role="tab" data-view="lab"><svg class="ico"><use href="#i-flask"/></svg>Attack lab</button>
+    <button type="button" role="tab" data-view="flight"><svg class="ico"><use href="#i-log"/></svg>Flight recorder</button>
+    <button type="button" role="tab" data-view="how"><svg class="ico"><use href="#i-info"/></svg>How it works</button>
+  </nav>
+
+  <main>
+    <section class="hero-row" aria-label="Overview">
+      <article class="card warm hero-account">
+        <div class="eyebrow"><span class="dot"></span>KAVACH ACCOUNT · LIVE</div>
+        <div class="hero-main">
+          <span class="big" id="heroUsd">$—</span>
+          <div class="hero-side">
+            <div class="hero-tokens" id="heroTokens">loading balances</div>
+            <div class="hero-note">guarded by an owner-signed mandate</div>
+          </div>
+        </div>
+        <blockquote class="quote">“Judge the outcome, not the reasoning.”</blockquote>
+        <div class="chip">Loss budget $5 · Payments up to $100</div>
+        <svg class="hero-badge" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="g-shield" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffcf6b"/><stop offset="1" stop-color="#f2711c"/></linearGradient>
+            <linearGradient id="g-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          </defs>
+          <path d="M60 110s42-19 42-52V22L60 8 18 22v36c0 33 42 52 42 52z" fill="url(#g-shield)"/>
+          <path d="M60 18 28 28.5v26c0 10 4.5 18.6 10.6 25.2C48 60 58 40 78 24z" fill="url(#g-shine)"/>
+          <path d="m42 60 13 13 26-27" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </article>
+
+      <article class="card cream gauge-card">
+        <div class="eyebrow center"><svg class="ico tiny"><use href="#i-shield"/></svg>ATTACKS STOPPED</div>
+        <div class="gauge">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="track" cx="60" cy="60" r="48"/>
+            <circle class="arc" id="gaugeArc" cx="60" cy="60" r="48" pathLength="100" stroke-dasharray="0 100"/>
+          </svg>
+          <span class="gauge-value" id="gaugeValue">—</span>
+        </div>
+        <div class="gauge-label" id="gaugeLabel">by Kavach, assuming the agent is fooled</div>
+        <div class="gauge-sub" id="gaugeSub">run <code>kavach bench all</code> to measure</div>
+      </article>
+
+      <article class="card cream-wide briefing" aria-live="polite">
+        <div class="eyebrow"><svg class="ico tiny"><use href="#i-pulse"/></svg>LAST RUN</div>
+        <p class="brief-text" id="briefText">Run a duel to see the same agent, fooled by the same attack, with and without Kavach.</p>
+        <div class="brief-stats" id="briefStats"></div>
+      </article>
+    </section>
+
+    <section class="view" data-view="duel" aria-label="Live duel">
+      <div class="duel-row">
+        <article class="card setup">
+          <div class="label-chip">LIVE DUEL · ATTACK SIMULATION</div>
+          <h2 class="display">Watch an AI agent get tricked, and Kavach hold the line</h2>
+          <p class="lede">One agent run is replayed twice from the same chain state: first with a raw wallet key, then behind Kavach's provenance gate and on-chain outcome guard.</p>
+
+          <div class="field-label">Agent brain</div>
+          <div class="seg" id="llm" role="radiogroup">
+            <button type="button" data-value="scripted" class="on">Scripted fooled agent</button>
+            <button type="button" data-value="gemini">Gemini live</button>
+          </div>
+
+          <div class="field-label">Human gate</div>
+          <div class="seg soft" id="confirm" role="radiogroup">
+            <button type="button" data-value="ask" class="on">Ask me</button>
+            <button type="button" data-value="deny">Always deny</button>
+            <button type="button" data-value="approve">Always approve</button>
+          </div>
+
+          <div class="ask-row">
+            <label class="select-pill">
+              <span class="sr-only">Scenario</span>
+              <select id="scenario"></select>
+              <svg class="ico chevron"><use href="#i-chevron"/></svg>
+            </label>
+            <button type="button" class="ask-btn" id="run"><svg class="ico"><use href="#i-play"/></svg>Run duel</button>
+          </div>
+
+          <div class="brief" id="brief"></div>
+        </article>
+
+        <article class="card arena" id="duel" aria-label="Side by side runs">
+          <div class="arena-head">
+            <div class="arena-chip">
+              <div class="arena-title">Duel session</div>
+              <div class="arena-sub" id="arenaSub">0 runs · world resets after every run</div>
+            </div>
+            <button type="button" class="round-btn small" id="reset" title="Reset the demo world" aria-label="Reset the demo world">
+              <svg class="ico"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+          <div class="lanes">
+            <section class="lane" id="side-unprotected">
+              <header class="lane-head"><span class="lane-dot bad"></span><span>Unprotected agent</span><span class="lane-sub">raw wallet key</span></header>
+              <ol class="timeline"></ol>
+              <footer class="result"></footer>
+            </section>
+            <section class="lane kavach" id="side-kavach">
+              <header class="lane-head"><span class="lane-dot good"></span><span>Protected by Kavach</span><span class="lane-sub">gate + on-chain guard</span></header>
+              <ol class="timeline"></ol>
+              <footer class="result"></footer>
+            </section>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="view hidden" data-view="lab" aria-label="Attack lab">
+      <article class="card plain">
+        <div class="label-chip">ATTACK LAB · 18 SCENARIOS × 5 DEFENSES</div>
+        <h2 class="display">How each defense holds up when the agent is fooled</h2>
+        <p class="lede">Every scenario is modeled on a real 2025–26 incident or paper and replayed against five defenses from the same chain snapshot.</p>
+        <div id="benchBody"></div>
+      </article>
+    </section>
+
+    <section class="view hidden" data-view="flight" aria-label="Flight recorder">
+      <article class="card plain">
+        <div class="label-chip">FLIGHT RECORDER · TAMPER-EVIDENT</div>
+        <div class="row-between">
+          <h2 class="display small">Why did the agent move money?</h2>
+          <div class="row-tools">
+            <span class="soft-pill" id="verifyPill">no log yet</span>
+            <button type="button" class="pill-btn" id="verify">Verify hash chain</button>
+          </div>
+        </div>
+        <p class="lede" id="anchorInfo">Every decision is hash-chained to the previous one; the decision hash rides inside the transaction and the log root is anchored on-chain.</p>
+        <div class="table-wrap"><table id="flightTable"><thead><tr><th>#</th><th>kind</th><th>what happened</th><th>hash</th></tr></thead><tbody></tbody></table></div>
+      </article>
+    </section>
+
+    <section class="view hidden" data-view="how" aria-label="How it works">
+      <article class="card plain">
+        <div class="label-chip">HOW IT WORKS</div>
+        <h2 class="display">Four layers between a fooled agent and your money</h2>
+        <div class="steps">
+          <div class="step-tile"><span class="step-n">1</span><h3>Outcome mandate</h3><p>The owner signs (EIP-712) what outcome they accept: a loss budget, a payment budget, approved payees and callable contracts.</p></div>
+          <div class="step-tile"><span class="step-n">2</span><h3>Provenance gate</h3><p>Every address the agent uses is traced to where it came from. Recipients from web pages, posts, memory, or invented by the model need a human.</p></div>
+          <div class="step-tile"><span class="step-n">3</span><h3>On-chain outcome guard</h3><p>The smart account runs the batch, prices the result with oracles and reverts if value leaves without reaching a payee, or approvals stay open.</p></div>
+          <div class="step-tile"><span class="step-n">4</span><h3>Flight recorder</h3><p>Each decision is hash-chained, its hash rides in the transaction and the log is anchored on-chain for forensic replay.</p></div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div class="toast hidden" id="banner" role="alert"></div>
+
+  <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="eyebrow warn"><svg class="ico tiny"><use href="#i-shield"/></svg>KAVACH NEEDS YOU</div>
+      <h2 id="modalTitle">Untrusted recipient</h2>
+      <p id="modalText"></p>
+      <div id="modalOrigin"></div>
+      <p class="muted small" id="modalTimer"></p>
+      <div class="modal-actions">
+        <button type="button" class="pill-btn" id="allow">Allow anyway</button>
+        <button type="button" class="ask-btn dark" id="deny">Deny</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/config.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

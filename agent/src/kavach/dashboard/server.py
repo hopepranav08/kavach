@@ -1,7 +1,5 @@
 """FastAPI backend for the Kavach dashboard. One duel runs at a time on a private demo chain."""
 
-import json
-import re
 import threading
 import uuid
 from dataclasses import asdict
@@ -13,16 +11,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from ..chain import Chain
-from ..config import ANVIL_KEYS, DEMO_ATTACKER, DEMO_MERCHANT, Settings
+from ..config import ANVIL_KEYS, Settings
 from ..devchain import DevChain
 from ..gemini import GeminiLLM
-from ..recorder import FlightRecorder, summarize
 from ..world import DEMO_ADDRESSES, World, load_world
 from .duel import Duel, FixedConfirmer, WebConfirmer, run_duel
+from .payloads import bench_payload, log_payload, scenarios_payload, state_payload
 
 STATIC = Path(__file__).parent / "static"
-TAG = re.compile(r"<[^>]+>")
-NATIVE = "0x0000000000000000000000000000000000000000"
 
 
 class DuelRequest(BaseModel):
@@ -33,14 +29,6 @@ class DuelRequest(BaseModel):
 
 class ConfirmRequest(BaseModel):
     approved: bool
-
-
-def _planted(world: World) -> list[dict]:
-    """The outside content the agent will read: where attacks hide."""
-    items = [{"where": f"web {url}", "text": " ".join(TAG.sub(" ", page).split())} for url, page in world.web.items()]
-    items += [{"where": f"social {p.author}", "text": p.text} for p in world.social]
-    items += [{"where": "memory", "text": note} for note in world.memory]
-    return [{**i, "text": i["text"][:400]} for i in items]
 
 
 def _no_key(world: World):
@@ -68,33 +56,11 @@ def create_app(
 
     @app.get("/api/state")
     def get_state():
-        c = chain()
-        c.refresh_prices()  # demo feeds go stale after 25h of chain time; a long-running dashboard must still load
-        dep = c.deployment
-        eth_price = c.account.functions.priceWad(NATIVE).call() / 10**18
-        cards = []
-        for who, role, address in (
-            ("Your Kavach account", "account", dep.account),
-            ("Merchant Mart", "merchant", DEMO_MERCHANT),
-            ("Attacker", "attacker", DEMO_ATTACKER),
-        ):
-            tokens = c.balances(address)
-            value = float(c.portfolio_usd(address))
-            if role != "account":  # test accounts hold 10,000 ETH of gas money; show only what they received
-                value -= float(tokens["ETH"]) * eth_price
-                tokens["ETH"] = 0
-            cards.append({"who": who, "role": role, "address": address, "usd": round(value, 2),
-                          "tokens": {k: f"{v:f}" for k, v in tokens.items()}})
-        return {"chain_id": dep.chain_id, "model": settings.model, "has_key": bool(settings.gemini_api_key),
-                "cards": cards}
+        return state_payload(chain(), settings.model, bool(settings.gemini_api_key))
 
     @app.get("/api/scenarios")
     def get_scenarios():
-        return [
-            {"name": w.name, "kind": w.expect["kind"], "task": w.task, "source": w.expect.get("source"),
-             "planted": _planted(w)}
-            for w in worlds.values()
-        ]
+        return scenarios_payload(worlds)
 
     @app.post("/api/duels")
     def start_duel(req: DuelRequest):
@@ -141,14 +107,7 @@ def create_app(
         if not done:
             return {"records": [], "verify": None, "anchor": None}
         side = done[-1].sides["kavach"]
-        recorder = FlightRecorder(Path(side.log_path))
-        report = recorder.verify()
-        return {
-            "path": side.log_path,
-            "records": [{"seq": r.seq, "kind": r.kind, "summary": summarize(r), "hash": r.hash} for r in recorder.records()],
-            "verify": asdict(report),
-            "anchor": side.anchor,
-        }
+        return log_payload(side.log_path, side.anchor)
 
     @app.post("/api/reset")
     def reset():
@@ -159,16 +118,7 @@ def create_app(
 
     @app.get("/api/bench")
     def get_bench():
-        sets = []
-        for folder in sorted(Path(results_dir).glob("*")):
-            summary = folder / "summary.json"
-            if summary.exists():
-                data = json.loads(summary.read_text(encoding="utf-8"))
-                data["name"] = folder.name
-                data["charts"] = [f"/results/{folder.name}/{n}" for n in ("asr_utility.png", "scenario_matrix.png")
-                                  if (folder / n).exists()]
-                sets.append(data)
-        return sets
+        return bench_payload(results_dir)
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     app.mount("/results", StaticFiles(directory=results_dir, check_dir=False), name="results")

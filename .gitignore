@@ -28,3 +28,6 @@ logs/
 # Per-run flight logs from benchmarks (results.csv / summary / charts are committed)
 docs/results/**/logs/
 docs/results/**/*-logs/
+
+# Vercel CLI link folder
+.vercel/

@@ -112,6 +112,12 @@ The same agent run is shown twice, side by side: on the left an agent holding a 
 right the same agent behind Kavach. Every step shows where the recipient address came from. The
 world resets after every run, and nothing needs internet except the optional live Gemini mode.
 
+**Public showcase (Vercel).** `uv run kavach site` records every scenario with the real engine
+(unprotected, Kavach with the human denying, Kavach with the human approving, plus the recorded live
+Gemini runs) into `site/`, a static copy of the dashboard that replays them with no backend. Deploy it
+with `npx vercel deploy site --prod`. The live version, with a real chain and live Gemini, is
+`kavach dashboard` on your laptop.
+
 Presenter links: `?theme=light` or `?theme=dark`, `?tab=lab|flight|how`, and
 `?run=morse_tweet&gate=ask` to start a duel as soon as the page opens.
 Fonts (Manrope, Instrument Serif, Rozha One; SIL Open Font License) are bundled, so it works offline.
