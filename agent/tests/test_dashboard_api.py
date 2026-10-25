@@ -103,6 +103,18 @@ def test_static_pages(client):
     assert client.get("/static/style.css").status_code == 200
 
 
+def test_state_survives_stale_price_feeds(results_dir, tmp_path):
+    from kavach.devchain import start_devchain
+
+    with start_devchain(8551) as dc:  # its own chain: time travel must not leak into other tests
+        dc.w3.provider.make_request("evm_increaseTime", [90_001])
+        dc.w3.provider.make_request("evm_mine", [])
+        client = TestClient(create_app(dc, _settings(), results_dir, SCENARIOS, tmp_path / "logs"))
+        response = client.get("/api/state")
+        assert response.status_code == 200
+        assert response.json()["cards"][0]["usd"] == 4000.0
+
+
 def test_write_report_emits_summary_json(tmp_path):
     from kavach.bench.evaluate import Row
     from kavach.bench.report import write_report

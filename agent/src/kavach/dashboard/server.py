@@ -69,6 +69,7 @@ def create_app(
     @app.get("/api/state")
     def get_state():
         c = chain()
+        c.refresh_prices()  # demo feeds go stale after 25h of chain time; a long-running dashboard must still load
         dep = c.deployment
         eth_price = c.account.functions.priceWad(NATIVE).call() / 10**18
         cards = []
