@@ -1,0 +1,23 @@
+# Foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/deployments/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+.next/
+
+# Secrets / local
+.env
+.env.*
+!.env.example
+
+# Superpowers scratch
+.superpowers/
