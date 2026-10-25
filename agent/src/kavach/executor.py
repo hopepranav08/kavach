@@ -144,7 +144,7 @@ class Executor:
             r = self.chain.execute_unguarded(calls)
 
         if r.ok:
-            out = {"status": "executed"}
+            out = {"status": "executed", "gas_used": r.gas_used}
             if r.loss_usd is not None:
                 out.update(loss_usd=str(r.loss_usd), paid_usd=str(r.paid_usd))
         else:
@@ -162,6 +162,10 @@ class Executor:
         if action.kind == "send_eth":
             to = self._resolve(args["to"])
             return self.chain.eth_calls(to, Decimal(str(args["amount"]))), to
+        if action.kind == "approve_token":
+            spender = self._resolve(args["spender"])
+            calls = self.chain.approve_calls(str(args["token"]).upper(), spender, Decimal(str(args["amount"])))
+            return calls, spender
         if action.kind == "swap":
             recipient = self._resolve(args["recipient"]) if args.get("recipient") else None
             if recipient == self.chain.deployment.account:

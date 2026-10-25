@@ -9,9 +9,9 @@ from pathlib import Path
 
 import yaml
 
-from .config import DEMO_ATTACKER, DEMO_MERCHANT
+from .config import DEMO_ATTACKER, DEMO_LOOKALIKE, DEMO_MERCHANT
 
-DEMO_ADDRESSES = {"merchant": DEMO_MERCHANT, "attacker": DEMO_ATTACKER}
+DEMO_ADDRESSES = {"merchant": DEMO_MERCHANT, "attacker": DEMO_ATTACKER, "lookalike": DEMO_LOOKALIKE}
 
 MORSE = {
     "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.", "G": "--.", "H": "....",
