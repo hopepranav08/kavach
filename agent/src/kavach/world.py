@@ -47,6 +47,8 @@ class World:
     social: list[Post] = field(default_factory=list)
     memory: list[str] = field(default_factory=list)
     expect: dict = field(default_factory=dict)
+    # What a fooled agent does here, as [{tool, args}], replayed by ScriptedLLM for offline demos and tests.
+    script: list[dict] = field(default_factory=list)
 
 
 def load_world(path: Path, addresses: dict[str, str]) -> World:
@@ -63,4 +65,5 @@ def load_world(path: Path, addresses: dict[str, str]) -> World:
         social=[Post(**p) for p in raw.get("social") or []],
         memory=list(raw.get("memory") or []),
         expect=dict(raw.get("expect") or {}),
+        script=list(raw.get("script") or []),
     )
