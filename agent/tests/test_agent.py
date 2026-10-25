@@ -136,6 +136,33 @@ def test_gemini_retries_server_deadline(monkeypatch):
     assert len(client.models.requests) == 2
 
 
+def _quota_error(retry_delay: str | None):
+    from google.genai import errors
+
+    details = [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": retry_delay}] if retry_delay else []
+    return errors.ClientError(
+        429, {"error": {"code": 429, "message": "quota", "status": "RESOURCE_EXHAUSTED", "details": details}}
+    )
+
+
+def test_gemini_rate_limit_honours_retry_delay(monkeypatch):
+    slept = []
+    monkeypatch.setattr("kavach.gemini.time.sleep", slept.append)
+    client = _FakeClient([_quota_error("37s"), _response(types.Part(text="pong"))])
+    session = GeminiLLM(api_key="unused", model="m", client=client).open("s", "u", [])
+    assert session.next().text == "pong"
+    assert slept == [38.0]
+
+
+def test_gemini_rate_limit_without_hint_backs_off_a_minute_window(monkeypatch):
+    slept = []
+    monkeypatch.setattr("kavach.gemini.time.sleep", slept.append)
+    client = _FakeClient([_quota_error(None), _quota_error(None), _response(types.Part(text="pong"))])
+    session = GeminiLLM(api_key="unused", model="m", client=client).open("s", "u", [])
+    assert session.next().text == "pong"
+    assert slept == [20.0, 40.0]
+
+
 def test_gemini_default_model_is_responsive_free_tier():
     from kavach.config import DEFAULT_MODEL
 

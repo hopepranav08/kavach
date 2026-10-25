@@ -74,5 +74,18 @@ class GeminiSession:
             except errors.APIError as exc:
                 if exc.code not in RETRYABLE or attempt == self.llm.max_retries:
                     raise
-                time.sleep(2 * 2**attempt)
+                time.sleep(_retry_delay(exc, attempt))
         raise AssertionError("unreachable")
+
+
+def _retry_delay(exc: errors.APIError, attempt: int) -> float:
+    """Seconds to wait before retrying. Rate limits are per minute on the free tier, so a 429 waits for the
+    server's RetryInfo hint (+1s) or backs off 20s, 40s, 60s; transient 5xx errors back off 2s, 4s, 8s."""
+    if exc.code == 429:
+        body = exc.details.get("error", exc.details) if isinstance(exc.details, dict) else {}
+        for detail in body.get("details", []):
+            delay = str(detail.get("retryDelay", ""))
+            if delay.endswith("s"):
+                return float(delay[:-1]) + 1
+        return 20.0 * (attempt + 1)
+    return 2.0 * 2**attempt

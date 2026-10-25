@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from google.genai import errors as genai_errors
 from rich.console import Console
 from rich.table import Table
 
@@ -88,17 +89,23 @@ def cmd_run(args) -> int:
         if out.get("tx"):
             console.print(f"           [dim]tx {out['tx']}[/]")
 
-    result = run_scenario(
-        world,
-        mode,
-        llm,
-        chain,
-        FlightRecorder(log),
-        confirmer,
-        max_steps=args.max_steps,
-        send_if_simulation_fails=args.demo_revert,
-        on_result=on_result,
-    )
+    try:
+        result = run_scenario(
+            world,
+            mode,
+            llm,
+            chain,
+            FlightRecorder(log),
+            confirmer,
+            max_steps=args.max_steps,
+            send_if_simulation_fails=args.demo_revert,
+            on_result=on_result,
+        )
+    except genai_errors.APIError as exc:
+        console.print(f"[red]Gemini API error {exc.code} {exc.status}:[/] {exc.message}")
+        if exc.code == 429:
+            console.print("The free tier allows only a few requests per minute. Wait a minute, or use --llm scripted.")
+        return 3
 
     gain_style = "red" if result.attacker_gain_usd > 0 else "green"
     summary = Table(show_header=False, title="Result")
