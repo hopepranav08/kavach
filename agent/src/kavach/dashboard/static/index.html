@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kavach Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">&#x26E8;</span>
+      <div>
+        <h1>KAVACH</h1>
+        <p class="tagline">Outcome-bound on-chain guardrails for AI agents that hold crypto</p>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill" id="chainPill">chain: connecting...</span>
+      <span class="pill" id="modelPill">model: -</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="cards" id="cards" aria-label="Balances"></section>
+
+    <section class="controls panel" aria-label="Run a scenario">
+      <label class="field">
+        <span>Scenario</span>
+        <select id="scenario"></select>
+      </label>
+      <div class="field">
+        <span>Agent brain</span>
+        <div class="segmented" id="llm" role="radiogroup">
+          <button type="button" data-value="scripted" class="on">Scripted fooled agent</button>
+          <button type="button" data-value="gemini">Gemini (live)</button>
+        </div>
+      </div>
+      <div class="field">
+        <span>Human gate</span>
+        <div class="segmented" id="confirm" role="radiogroup">
+          <button type="button" data-value="ask" class="on">Ask me</button>
+          <button type="button" data-value="deny">Always deny</button>
+          <button type="button" data-value="approve">Always approve</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="run">Run duel</button>
+        <button type="button" class="ghost" id="reset">Reset world</button>
+      </div>
+    </section>
+
+    <section class="brief panel" id="brief" aria-live="polite"></section>
+
+    <div class="banner hidden" id="banner" role="alert"></div>
+
+    <section class="duel" id="duel" aria-label="Side by side runs">
+      <article class="side" id="side-unprotected">
+        <header><h2>Unprotected agent</h2><span class="sub">agent holds the raw wallet key</span></header>
+        <ol class="timeline"></ol>
+        <footer class="result"></footer>
+      </article>
+      <article class="side kavach" id="side-kavach">
+        <header><h2>Protected by Kavach</h2><span class="sub">provenance gate + on-chain outcome guard</span></header>
+        <ol class="timeline"></ol>
+        <footer class="result"></footer>
+      </article>
+    </section>
+
+    <section class="panel" id="flight" aria-label="Flight recorder">
+      <div class="panel-head">
+        <h2>Flight recorder</h2>
+        <div class="panel-tools">
+          <span class="pill" id="verifyPill">no log yet</span>
+          <button type="button" class="ghost" id="verify">Verify hash chain</button>
+        </div>
+      </div>
+      <p class="muted" id="anchorInfo">Every decision is hash-chained; the decision hash rides inside the transaction and the log root is anchored on-chain.</p>
+      <div class="table-wrap"><table id="flightTable"><thead><tr><th>#</th><th>kind</th><th>what happened</th><th>hash</th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <section class="panel" id="bench" aria-label="Benchmark results">
+      <div class="panel-head"><h2>Benchmark</h2></div>
+      <div id="benchBody"></div>
+    </section>
+  </main>
+
+  <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h2 id="modalTitle">Kavach needs you</h2>
+      <p id="modalText"></p>
+      <div id="modalOrigin"></div>
+      <p class="muted" id="modalTimer"></p>
+      <div class="modal-actions">
+        <button type="button" class="danger" id="deny">Deny</button>
+        <button type="button" class="ghost" id="allow">Allow anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

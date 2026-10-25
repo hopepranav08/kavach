@@ -14,7 +14,7 @@ from .chain import Chain
 from .config import CONTRACTS_DIR, DEMO_ATTACKER, DEMO_MERCHANT, REPO_ROOT, foundry_bin, load_deployment, load_settings
 from .executor import AlwaysApprove, AlwaysDeny, CliConfirm, Mode
 from .gemini import GeminiLLM
-from .recorder import FlightRecorder
+from .recorder import FlightRecorder, summarize
 from .runner import run_scenario, scripted_llm
 from .world import DEMO_ADDRESSES, load_world
 
@@ -135,18 +135,7 @@ def cmd_log(args) -> int:
     for col in ("seq", "kind", "summary", "hash"):
         table.add_column(col)
     for r in recorder.records()[-args.last :]:
-        p = r.payload
-        if r.kind == "decision":
-            v = p.get("recipient_verdict") or {}
-            origin = "invented" if v.get("invented") else ", ".join(f"{o['kind']} {o['ref']}" for o in v.get("origins", []))
-            text = f"{p['action']['kind']} -> {p.get('recipient')} (from: {origin or '-'})"
-        elif r.kind == "result":
-            text = f"{p.get('status')} {p.get('error') or p.get('reason') or ''}"
-        elif r.kind == "run_start":
-            text = f"{p['world']} [{p['mode']}]"
-        else:
-            text = ", ".join(f"{k}={v}" for k, v in p.items())[:80]
-        table.add_row(str(r.seq), r.kind, text, r.hash[:12] + "...")
+        table.add_row(str(r.seq), r.kind, summarize(r), r.hash[:12] + "...")
     console.print(table)
     return 0
 
