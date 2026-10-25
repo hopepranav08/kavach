@@ -100,7 +100,7 @@ class Executor:
 
     def _handle(self, action: ProposedAction) -> dict:
         try:
-            calls, recipient = self._build(action)
+            calls, recipient = self.build(action)
         except UnknownContact as exc:
             out = {"status": "blocked", "reason": "unknown_contact", "detail": str(exc)}
             self.recorder.append("result", {"action": asdict(action), **out})
@@ -154,7 +154,7 @@ class Executor:
         self.recorder.append("result", {"decision": decision.hash, **out})
         return out
 
-    def _build(self, action: ProposedAction) -> tuple[list[Call], str | None]:
+    def build(self, action: ProposedAction) -> tuple[list[Call], str | None]:
         args = action.args
         if action.kind == "send_token":
             to = self._resolve(args["to"])

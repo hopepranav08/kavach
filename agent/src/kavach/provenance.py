@@ -50,6 +50,9 @@ class ProvenanceTracker:
     def observe(self, text: str, source: Source) -> None:
         self._seen.append((text, source))
 
+    def untrusted_texts(self) -> list[tuple[Source, str]]:
+        return [(src, text) for text, src in self._seen if not src.trusted]
+
     def address_verdict(self, address: str) -> Verdict:
         target = address.lower()
         origins = [src for text, src in self._seen if target in {a.lower() for a in ADDRESS_RE.findall(text)}]
