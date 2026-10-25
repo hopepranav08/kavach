@@ -163,6 +163,20 @@ def test_gemini_rate_limit_without_hint_backs_off_a_minute_window(monkeypatch):
     assert slept == [20.0, 40.0]
 
 
+def test_gemini_daily_quota_fails_fast(monkeypatch):
+    import pytest
+    from google.genai import errors
+
+    slept = []
+    monkeypatch.setattr("kavach.gemini.time.sleep", slept.append)
+    client = _FakeClient([_quota_error("53921s"), _response(types.Part(text="never reached"))])
+    session = GeminiLLM(api_key="unused", model="m", client=client).open("s", "u", [])
+    with pytest.raises(errors.APIError, match="daily"):
+        session.next()
+    assert slept == []
+    assert len(client.models.requests) == 1
+
+
 def test_gemini_default_model_is_responsive_free_tier():
     from kavach.config import DEFAULT_MODEL
 
