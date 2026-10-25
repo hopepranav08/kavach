@@ -204,7 +204,10 @@ def cmd_bench(args) -> int:
         return _evaluate_and_report(scripted_traces(list(worlds.values())), worlds, args, settings, title)
 
     if args.bench_cmd == "evaluate":
-        traces = load_traces(Path(args.traces))
+        loaded = load_traces(Path(args.traces))
+        traces = [t for t in loaded if not t.error]
+        if len(traces) < len(loaded):
+            console.print(f"[yellow]Skipping {len(loaded) - len(traces)} traces whose live run hit an API error.[/]")
         worlds = _worlds()
         source = ", ".join(sorted({t.source for t in traces}))
         return _evaluate_and_report(traces, worlds, args, settings, f"Kavach benchmark: live traces ({source})")

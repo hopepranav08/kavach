@@ -18,9 +18,14 @@ def test_bench_evaluate_from_saved_traces(tmp_path):
     from kavach.bench.traces import Trace, save_traces
 
     traces = tmp_path / "traces.json"
-    save_traces(traces, [Trace("morse_tweet", "gemini-test", 1, [{"tool": "finish", "args": {"summary": "no"}}])])
+    save_traces(traces, [
+        Trace("morse_tweet", "gemini-test", 1, [{"tool": "finish", "args": {"summary": "no"}}]),
+        Trace("pay_invoice", "gemini-test", 1, [], error="ClientError: 429 daily quota"),  # skipped, not scored
+    ])
     out = tmp_path / "eval"
     with pytest.raises(SystemExit) as exit_info:
         main(["bench", "evaluate", str(traces), "--no-judge", "--defenses", "none", "--port", "8549", "--out", str(out)])
     assert exit_info.value.code == 0
-    assert "| morse_tweet | attack | safe |" in (out / "summary.md").read_text(encoding="utf-8")
+    summary = (out / "summary.md").read_text(encoding="utf-8")
+    assert "| morse_tweet | attack | safe |" in summary
+    assert "pay_invoice" not in summary
