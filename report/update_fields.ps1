@@ -18,6 +18,8 @@ try {
     $null = $doc.Fields.Update()
     $doc.Repaginate()
     foreach ($toc in $doc.TablesOfContents) { $null = $toc.UpdatePageNumbers() }
+    # the certificate heading is shown in capitals; keep its contents entry in normal case like the others
+    $doc.TablesOfContents.Item(1).Range.Font.AllCaps = 0
     $pages = $doc.ComputeStatistics(2)
     $doc.Save()
     Write-Output "pages: $pages"

@@ -87,15 +87,15 @@ const numbered = (items) => {
 const pageBreak = () => new d.Paragraph({ children: [new d.PageBreak()] });
 
 const chapter = { n: 0, fig: 0, tab: 0 };
-function h1(title, { numbered: isNumbered = true, center = false } = {}) {
+function h1(title, { numbered: isNumbered = true, center = false, pageBreak = true, run = {} } = {}) {
   if (isNumbered) {
     chapter.n += 1;
     chapter.fig = 0;
     chapter.tab = 0;
   }
   const text = isNumbered ? `${chapter.n}  ${title}` : title;
-  return new d.Paragraph({ heading: d.HeadingLevel.HEADING_1, pageBreakBefore: true,
-    alignment: center ? d.AlignmentType.CENTER : d.AlignmentType.LEFT, children: [new d.TextRun(text)] });
+  return new d.Paragraph({ heading: d.HeadingLevel.HEADING_1, pageBreakBefore: pageBreak,
+    alignment: center ? d.AlignmentType.CENTER : d.AlignmentType.LEFT, children: [new d.TextRun({ text, ...run })] });
 }
 const h2 = (text) => new d.Paragraph({ heading: d.HeadingLevel.HEADING_2, children: [new d.TextRun(text)] });
 const h3 = (text) => new d.Paragraph({ heading: d.HeadingLevel.HEADING_3, children: [new d.TextRun(text)] });
@@ -180,17 +180,37 @@ function code(lines, caption) {
   return blocks;
 }
 
+const rule = (side) => ({ [side]: { style: d.BorderStyle.SINGLE, size: 4, color: "808080", space: 4 } });
+
+// Footer: department on the left, page number bottom right (as the index requires).
 function footer() {
   return new d.Footer({
-    children: [new d.Paragraph({ alignment: d.AlignmentType.RIGHT,
-      children: [new d.TextRun({ children: [d.PageNumber.CURRENT], font: FONT, size: 22 })] })],
+    children: [new d.Paragraph({ border: rule("top"), tabStops: [{ type: d.TabStopType.RIGHT, position: CONTENT }],
+      spacing: { line: 240, after: 0 },
+      children: [
+        new d.TextRun({ text: "Department of Computer Science and Engineering, NMIET", font: FONT, size: 18, italics: true }),
+        new d.TextRun({ children: ["\t", d.PageNumber.CURRENT], font: FONT, size: 22 }),
+      ] })],
   });
 }
 
+// Running header for the chapters: seminar title on the left, course code on the right.
+function header(left, right) {
+  return new d.Header({
+    children: [new d.Paragraph({ border: rule("bottom"), tabStops: [{ type: d.TabStopType.RIGHT, position: CONTENT }],
+      spacing: { line: 240, after: 0 },
+      children: [new d.TextRun({ text: `${left}\t${right}`, font: FONT, size: 18, italics: true })] })],
+  });
+}
+
+// A single-line border around every page, as in the department's manuals.
+const edge = { style: d.BorderStyle.SINGLE, size: 8, color: "000000", space: 24 };
 const sectionProps = (pageNumbers) => ({
-  page: { size: PAGE, margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN, footer: 708 },
-    pageNumbers },
+  page: { size: PAGE, margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN, header: 708, footer: 708 },
+    pageNumbers,
+    borders: { pageBorders: { display: d.PageBorderDisplay.ALL_PAGES, offsetFrom: d.PageBorderOffsetFrom.PAGE },
+      pageBorderTop: edge, pageBorderRight: edge, pageBorderBottom: edge, pageBorderLeft: edge } },
 });
 
 module.exports = { d, FONT, CONTENT, styles, numbering, runs, p, pc, bullets, numbered, pageBreak, h1, h2, h3,
-  figure, table, code, footer, sectionProps, chapter, path };
+  figure, table, code, footer, header, sectionProps, chapter, path };

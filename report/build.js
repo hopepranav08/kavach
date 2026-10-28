@@ -2,8 +2,8 @@
 // Then run update_fields.ps1 so Word fills in the table of contents and the lists of figures and tables.
 const fs = require("fs");
 const path = require("path");
-const { d, styles, numbering, footer, sectionProps } = require("./lib");
-const { cover, frontMatter, TITLE } = require("./content/front");
+const { d, styles, numbering, footer, header, sectionProps } = require("./lib");
+const { cover, frontMatter, TITLE, STUDENT, COURSE } = require("./content/front");
 const { chapter1, chapter2, chapter3 } = require("./content/part1");
 const { chapter4, chapter5, chapter6 } = require("./content/part2");
 const { chapter7, chapter8, chapter9, references, appendix } = require("./content/part3");
@@ -11,7 +11,7 @@ const { chapter7, chapter8, chapter9, references, appendix } = require("./conten
 const doc = new d.Document({
   title: TITLE,
   subject: "Seminar report: Cybersecurity and Blockchain",
-  creator: "[Student Name 1], [Student Name 2]",
+  creator: `${STUDENT.name} (Roll No. ${STUDENT.roll})`,
   description: "Kavach: outcome-bound on-chain guardrails for autonomous AI agents",
   styles,
   numbering,
@@ -24,6 +24,7 @@ const doc = new d.Document({
     },
     {
       properties: sectionProps({ start: 1, formatType: d.NumberFormat.DECIMAL }),
+      headers: { default: header("Kavach: Outcome-Bound Guardrails for AI Agents", `${COURSE.name} (${COURSE.code}), ${COURSE.year}`) },
       footers: { default: footer() },
       children: [
         ...chapter1(), ...chapter2(), ...chapter3(), ...chapter4(), ...chapter5(), ...chapter6(),

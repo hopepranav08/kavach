@@ -8,10 +8,14 @@ List of Figures and List of Tables.
 
 ## Before submitting
 
-Fill in the placeholders in square brackets (open the .docx in Word and use Find, `[`):
-student names and roll numbers, guide, head of department, principal, department, college,
-university, degree/branch, and city. Replace the Certificate page once the official format is shared.
-After editing, right-click the Table of Contents (and the two lists) → **Update Field → Update entire table**.
+The cover page and certificate follow the institute's format (NMIET logo band, emblem, certificate
+wording) and are filled in for Pranav Santosh Swami (Roll No. 71), T.E. CSE, Semester V, guided by
+Mrs. Tejaswini Zope, course ELC342CSE, 2026–2027. Only two things are left to write by hand on the
+printed certificate: the **Examination Seat No.** and the **date**. Every page has a single-line
+border like the department's manuals; chapter pages carry a running header.
+
+If you edit the .docx in Word, right-click the Table of Contents (and the two lists) →
+**Update Field → Update entire table**.
 
 ## Regenerating from source
 
