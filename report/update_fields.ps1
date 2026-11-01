@@ -15,11 +15,12 @@ try {
     $doc = $word.Documents.Open($Docx)
     $doc.Repaginate()
     foreach ($toc in $doc.TablesOfContents) { $null = $toc.Update() }
-    $null = $doc.Fields.Update()
+    $null = $doc.Fields.Update()   # PAGEREF page numbers in the List of Figures / List of Tables
     $doc.Repaginate()
     foreach ($toc in $doc.TablesOfContents) { $null = $toc.UpdatePageNumbers() }
-    # the certificate heading is shown in capitals; keep its contents entry in normal case like the others
-    $doc.TablesOfContents.Item(1).Range.Font.AllCaps = 0
+    $null = $doc.Fields.Update()
+    # front-matter headings are shown in capitals; keep their contents entries in title case
+    if ($doc.TablesOfContents.Count -gt 0) { $doc.TablesOfContents.Item(1).Range.Font.AllCaps = 0 }
     $pages = $doc.ComputeStatistics(2)
     $doc.Save()
     Write-Output "pages: $pages"

@@ -23,7 +23,7 @@ STYLE = {  # (fill, edge) tints of the dataviz reference palette
     "good": ("#dff2df", "#0ca30c"),
     "plain": ("#ffffff", "#9a978e"),
 }
-plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10})
+plt.rcParams.update({"font.family": "Times New Roman", "font.size": 10.5, "mathtext.fontset": "stix"})
 
 
 def canvas(w, h, xmax, ymax):
