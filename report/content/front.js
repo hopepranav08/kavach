@@ -6,7 +6,7 @@ const { d, p, runs, h1, grid, registry, path, CONTENT, LINE_15 } = require("../l
 const TITLE = "Kavach: Outcome-Bound On-Chain Guardrails for Autonomous AI Agents that Hold Crypto Assets";
 const TITLE_LINES = ["KAVACH: OUTCOME-BOUND ON-CHAIN GUARDRAILS", "FOR AUTONOMOUS AI AGENTS", "THAT HOLD CRYPTO ASSETS"];
 
-const STUDENT = { name: "Pranav Santosh Swami", roll: "71", prn: "" }; // PRN left blank to fill in
+const STUDENT = { name: "Pranav Santosh Swami", roll: "71", prn: "72503098E" };
 const GUIDE = "Prof. Tejaswini Zope";
 const HOD = "Dr. Mahesh Wankhede";
 const PRINCIPAL = "Dr. Pramod Patil";
