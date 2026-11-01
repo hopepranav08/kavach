@@ -11,7 +11,7 @@ reverts the whole thing if the outcome breaks the rules, no matter how the agent
 
 Seminar project, Department of Computer Science and Engineering, Nutan Maharashtra Institute of
 Engineering and Technology (NMIET), Talegaon Dabhade. **Pranav Santosh Swami** (Roll No. 71, T.E. CSE),
-guided by **Mrs. Tejaswini Zope**. Course: Seminar (ELC342CSE), 2026–2027. Domain: Cybersecurity and
+guided by **Prof. Tejaswini Zope**. Course: Seminar (ELC342CSE), 2026–2027. Domain: Cybersecurity and
 Blockchain. Report: [`report/Kavach_Seminar_Report.pdf`](report/Kavach_Seminar_Report.pdf).
 
 Design: [`docs/superpowers/specs/2026-10-25-kavach-design.md`](docs/superpowers/specs/2026-10-25-kavach-design.md)
