@@ -10,9 +10,8 @@ Word fills in.
 
 ## Before submitting
 
-The cover, certificate and acknowledgement are filled in for Pranav Santosh Swami (Roll No. 71), guided by
-Prof. Tejaswini Zope. The PRN is left blank: set `STUDENT.prn` in `content/front.js` and rebuild, or write it
-by hand on the cover and certificate. The certificate date is written by hand.
+The cover, certificate and acknowledgement are filled in for Pranav Santosh Swami (Roll No. 71, PRN
+72503098E), guided by Prof. Tejaswini Zope. The certificate date is left blank on purpose.
 
 If you edit the .docx in Word, right-click the Table of Contents and choose **Update Field → Update entire
 table**, then select all (Ctrl+A) and press F9 to refresh the page numbers in the lists.
