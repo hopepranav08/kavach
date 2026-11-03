@@ -130,14 +130,10 @@ function listTable(kind, items) {
 function abbreviations() {
   const rows = [
     ["AI", "Artificial Intelligence"], ["AP2", "Agent Payments Protocol"], ["API", "Application Programming Interface"],
-    ["ASR", "Attack Success Rate"], ["CaMeL", "Capabilities for Machine Learning"], ["CSS", "Cascading Style Sheets"],
-    ["DeFi", "Decentralized Finance"], ["DEX", "Decentralized Exchange"], ["EIP", "Ethereum Improvement Proposal"],
-    ["EOA", "Externally Owned Account"], ["ERC", "Ethereum Request for Comments"], ["ETH", "Ether (native coin of Ethereum)"],
-    ["EVM", "Ethereum Virtual Machine"], ["IFC", "Information-Flow Control"], ["JSON", "JavaScript Object Notation"],
-    ["L2", "Layer-2 Network"], ["LLM", "Large Language Model"], ["RPC", "Remote Procedure Call"],
-    ["SDK", "Software Development Kit"], ["SoK", "Systematization of Knowledge"], ["UI", "User Interface"],
-    ["USD", "United States Dollar"], ["USDC", "USD Coin (dollar stablecoin)"], ["WETH", "Wrapped Ether"],
-    ["x402", "HTTP 402-based Payment Standard"],
+    ["CaMeL", "Capabilities for Machine Learning"], ["DeFi", "Decentralized Finance"], ["EIP", "Ethereum Improvement Proposal"],
+    ["ERC", "Ethereum Request for Comments"], ["ETH", "Ether (native coin of Ethereum)"], ["EVM", "Ethereum Virtual Machine"],
+    ["HTML", "HyperText Markup Language"], ["LLM", "Large Language Model"], ["NFT", "Non-Fungible Token"],
+    ["SoK", "Systematization of Knowledge"], ["USDC", "USD Coin (dollar stablecoin)"],
   ];
   return [
     h1("List of Abbreviations", { numbered: false, caps: true, before: 740 }),
