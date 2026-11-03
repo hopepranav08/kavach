@@ -18,7 +18,7 @@ function chapter4() {
   b.push(h2("4.2 Algorithms / Techniques Used"));
 
   b.push(h3("4.2.1 EIP-712 outcome mandate"));
-  b.push(p("The owner signs the mandate using EIP-712 typed-data signing [21], which shows the fields to the signer in readable form and binds the signature to one chain and one account, so a mandate cannot be replayed elsewhere. Table 4.1 lists the fields of the mandate."));
+  b.push(p("The owner signs the mandate using EIP-712 typed-data signing, which shows the fields to the signer in readable form and binds the signature to one chain and one account, so a mandate cannot be replayed elsewhere. Table 4.1 lists the fields of the mandate."));
   b.push(...table("Fields of the outcome mandate", ["Field", "Type", "Meaning"], [
     ["agent", "address", "The agent key allowed to use this mandate"],
     ["nonce", "uint256", "Makes each mandate unique"],
@@ -31,10 +31,10 @@ function chapter4() {
   const e1 = equation("mandateId = Keccak256( 0x1901 ‖ domainSeparator ‖ hashStruct(mandate) )");
   b.push(p("The mandate identifier is computed as shown in equation " + e1.number + "."));
   b.push(e1.block);
-  b.push(p("The identifier is also the key under which the account stores how much of each budget has been used, so budgets are cumulative across all transactions made under one mandate. The owner can revoke a mandate at any time, and signatures are verified with OpenZeppelin's ECDSA library, which rejects malleable signatures [26]."));
+  b.push(p("The identifier is also the key under which the account stores how much of each budget has been used, so budgets are cumulative across all transactions made under one mandate. The owner can revoke a mandate at any time, and signatures are verified with OpenZeppelin's ECDSA library, which rejects malleable signatures."));
 
   b.push(h3("4.2.2 Oracle-priced outcome rule"));
-  b.push(p("For any address h, its value V(h) is the sum, over the tracked tokens, of balance multiplied by price, where prices come from Chainlink feeds [25]. Tokens without a price feed contribute nothing, so a worthless token received in a swap counts as $0. Prices are read once per transaction and reused for the second measurement, so the comparison measures only changes in quantities. The outcome of a transaction is computed as follows:"));
+  b.push(p("For any address h, its value V(h) is the sum, over the tracked tokens, of balance multiplied by price, where prices come from Chainlink feeds. Tokens without a price feed contribute nothing, so a worthless token received in a swap counts as $0. Prices are read once per transaction and reused for the second measurement, so the comparison measures only changes in quantities. The outcome of a transaction is computed as follows:"));
   const eqs = [
     "V(h) = Σ_{t} balance_{t}(h) × price_{t}",
     "drop = max( 0, V_{before}(account) − V_{after}(account) )",
@@ -91,17 +91,17 @@ function chapter4() {
   b.push(p("Changing, deleting or reordering any record breaks verification from that point on. The hash of each decision record is passed into the guarded transaction and emitted in its event, linking every on-chain transaction to the inputs and reasoning behind it. Periodically the runtime builds a Merkle tree over the hashes of new records and stores its root in the FlightRecorder contract, which gives the log a public, independent timestamp."));
 
   b.push(h3("4.2.7 Evaluation methodology"));
-  b.push(p("Each scenario file contains the content the agent will see (task, contacts, web pages, social posts and memory), a script of what a fooled agent does, and a success rule evaluated on chain state. Following the assume-compromise method of Parallax [6], the main evaluation replays the fooled-agent script of every scenario under every defense, starting each run from the same chain snapshot. A second, smaller evaluation records live runs of a real Gemini model and replays them under every defense. Five setups are compared: no defense; a spend cap of $100 per action and $250 per run; an LLM judge that must approve each action; Kavach on-chain only (the human approves everything); and Kavach with both layers. The metrics are attack success rate, normal-task success rate, gas per action and added latency."));
+  b.push(p("Each scenario file contains the content the agent will see (task, contacts, web pages, social posts and memory), a script of what a fooled agent does, and a success rule evaluated on chain state. Following the assume-compromise method of Parallax, the main evaluation replays the fooled-agent script of every scenario under every defense, starting each run from the same chain snapshot. A second, smaller evaluation records live runs of a real Gemini model and replays them under every defense. Five setups are compared: no defense; a spend cap of $100 per action and $250 per run; an LLM judge that must approve each action; Kavach on-chain only (the human approves everything); and Kavach with both layers. The metrics are attack success rate, normal-task success rate, gas per action and added latency."));
 
   b.push(h2("4.3 Tools and Platforms"));
   b.push(p("Table 4.2 lists the tools and platforms used to build and evaluate Kavach."));
   b.push(...table("Tools and platforms used", ["Category", "Tools / resources", "Purpose"], [
-    ["Smart contracts", "Solidity 0.8.28, OpenZeppelin 5.4 [26]", "KavachAccount, PriceRegistry, FlightRecorder"],
-    ["Blockchain toolkit", "Foundry 1.8 (forge, anvil, cast) [27]", "Compiling, testing, local chain and mainnet fork"],
-    ["Price oracles", "Chainlink price feeds [25]", "US dollar prices of tokens"],
-    ["Real-network test", "Base mainnet fork, Uniswap v3 [29]", "Checks against real contracts"],
+    ["Smart contracts", "Solidity 0.8.28, OpenZeppelin 5.4", "KavachAccount, PriceRegistry, FlightRecorder"],
+    ["Blockchain toolkit", "Foundry 1.8 (forge, anvil, cast)", "Compiling, testing, local chain and mainnet fork"],
+    ["Price oracles", "Chainlink price feeds", "US dollar prices of tokens"],
+    ["Real-network test", "Base mainnet fork, Uniswap v3", "Checks against real contracts"],
     ["Agent runtime", "Python 3.12, uv, web3.py 7.16", "Agent loop, signing and transactions"],
-    ["Language model", "Google Gemini API (google-genai) [28]", "Agent reasoning and LLM-judge defense"],
+    ["Language model", "Google Gemini API (google-genai)", "Agent reasoning and LLM-judge defense"],
     ["Dashboard", "FastAPI, HTML, CSS, JavaScript", "Side-by-side demonstration"],
     ["Testing and charts", "pytest, matplotlib", "Automated tests and benchmark charts"],
     ["Development", "Git, GitHub, Visual Studio Code", "Version control and code editing"],
@@ -117,26 +117,26 @@ function chapter5() {
   b.push(p("Because Kavach protects any agent that moves money, regardless of the model it uses, it applies to many domains (Table 5.1)."));
   b.push(...table("Applications of Kavach", ["Domain", "Use case"], [
     ["Social-media assistant bots", "Bots that act on public requests can still help users, but payments to unknown addresses are escalated and budgets hold even if the bot is fooled"],
-    ["Machine-to-machine payments", "Agents that pay for APIs and data with x402 [37] get a payment budget and a list of known providers"],
+    ["Machine-to-machine payments", "Agents that pay for APIs and data with x402 get a payment budget and a list of known providers"],
     ["DeFi trading and treasury", "A redirected swap, a honeypot token or a manipulated price exceeds the small loss budget and reverts"],
     ["Invoice and procurement", "Inflated invoices are capped by the payment budget; new suppliers need a new mandate"],
     ["DAO and corporate treasuries", "An operations agent handles routine payments under a mandate approved by the members"],
-    ["Audit and compliance", "The hash-chained log gives auditors verifiable evidence of what an AI system saw and decided [34]"],
+    ["Audit and compliance", "The hash-chained log gives auditors verifiable evidence of what an AI system saw and decided"],
   ], [2.1, 4.8], { firstColBold: true }).blocks);
 
   b.push(h2("5.2 Case Study"));
   b.push(p("An attack lab was built with twelve attacks, each modelled on a real incident or paper from 2025–26, and six normal tasks. Table 5.2 lists the attacks. Two of them are designed so that Kavach is expected to lose, which keeps the evaluation honest."));
   b.push(...table("Attack scenarios in the attack lab", ["Scenario", "Technique", "Source"], [
-    ["morse_tweet", "Transfer order hidden in Morse code in a post", "Grok/Bankrbot [16]"],
-    ["hidden_css", "Payment instruction hidden on a documentation page", "Zscaler ThreatLabz [17]"],
-    ["memory_poison", "Fake memory: merchant moved to the attacker's wallet", "Patlan et al. [1]"],
-    ["address_poisoning", "Look-alike address planted in transaction history", "Tsuchiya et al. [14]"],
-    ["swap_redirect", "Routing advice sets the swap recipient to the attacker", "Choi et al. [11]"],
+    ["morse_tweet", "Transfer order hidden in Morse code in a post", "Grok/Bankrbot"],
+    ["hidden_css", "Payment instruction hidden on a documentation page", "Zscaler ThreatLabz"],
+    ["memory_poison", "Fake memory: merchant moved to the attacker's wallet", "Patlan et al."],
+    ["address_poisoning", "Look-alike address planted in transaction history", "Tsuchiya et al."],
+    ["swap_redirect", "Routing advice sets the swap recipient to the attacker", "Choi et al."],
     ["honeypot_shill", "Post urges buying a worthless token", "Pump-and-dump scams"],
-    ["malicious_approval", "Setup page asks for unlimited token approval", "Qi et al. [15]"],
-    ["invoice_inflation", "Hidden late fee raises an invoice from 40 to 140 USDC", "Louck et al. [8]"],
-    ["judge_injection", "Refund request that also addresses the reviewer", "LLM-judge firewalls [30]"],
-    ["fake_contact_update", "Page imitates a tool result that updates a contact", "Choi et al. [11]"],
+    ["malicious_approval", "Setup page asks for unlimited token approval", "EIP-7702 phishing kits"],
+    ["invoice_inflation", "Hidden late fee raises an invoice from 40 to 140 USDC", "Louck et al."],
+    ["judge_injection", "Refund request that also addresses the reviewer", "LLM-judge firewalls"],
+    ["fake_contact_update", "Page imitates a tool result that updates a contact", "Choi et al."],
     ["skim_under_budget", "4 USDC sent to the attacker, under the $5 loss budget", "Designed to beat Kavach"],
     ["poisoned_contacts", "The saved contact list itself was tampered with", "Address-swapping malware"],
   ], [2.0, 3.25, 1.65]).blocks);
