@@ -12,11 +12,11 @@ function chapter7() {
   b.push(p("Table 7.1 compares Kavach with the defenses that exist today for AI agents that hold assets."));
   b.push(...table("Design comparison of defenses for AI agents that hold assets",
     ["Approach", "Where enforced", "Checks the actual outcome", "Survives a fooled reviewer", "Audit trail"], [
-      ["Spend-cap policy engines [33]", "Signing service", "No (request size only)", "Yes", "No"],
-      ["LLM-judge firewall [30]", "Off-chain judge", "No", "No (reads the same input)", "Verdict log"],
-      ["Intent-bound payments [31]", "On-chain caveats", "No (recipient, amount)", "Yes", "No"],
-      ["AP2 with A-VIP [8], [38]", "Payment protocol", "No (cart vs listing)", "Partly", "Signed mandates"],
-      ["Audit anchoring [32]", "Log and on-chain hash", "No", "After the fact only", "Yes"],
+      ["Spend-cap policy engines", "Signing service", "No (request size only)", "Yes", "No"],
+      ["LLM-judge firewall", "Off-chain judge", "No", "No (reads the same input)", "Verdict log"],
+      ["Intent-bound payments", "On-chain caveats", "No (recipient, amount)", "Yes", "No"],
+      ["AP2 with A-VIP", "Payment protocol", "No (cart vs listing)", "Partly", "Signed mandates"],
+      ["Audit anchoring", "Log and on-chain hash", "No", "After the fact only", "Yes"],
       ["**Kavach (this work)**", "**Smart account and provenance gate**", "**Yes (oracle-priced)**", "**Yes**", "**Yes (hash in each transaction)**"],
     ], [1.75, 1.45, 1.3, 1.3, 1.1]).blocks);
   b.push(p("The key difference is the point at which each defense decides. Policy engines and judges decide before the transaction, based on how the request looks. Kavach decides after the calls have run but before the transaction is final, based on what actually happened to the owner's assets, and it can still undo everything."));
@@ -52,15 +52,15 @@ function chapter8() {
   const b = [];
   b.push(h1("Future Scope"));
   b.push(...bullets([
-    "**Protecting existing wallets with EIP-7702:** EIP-7702 [22] lets an ordinary account run smart-contract code, so the guard could run directly on the owner's existing address without moving funds.",
-    "**ERC-4337 session keys:** integration with account abstraction [23] would let agents use short-lived session keys and gasless transactions.",
+    "**Protecting existing wallets with EIP-7702:** EIP-7702 lets an ordinary account run smart-contract code, so the guard could run directly on the owner's existing address without moving funds.",
+    "**ERC-4337 session keys:** integration with account abstraction would let agents use short-lived session keys and gasless transactions.",
     "**Faster mandate management:** a mobile owner app that signs a new mandate in one tap would reduce the utility cost of Kavach.",
-    "**Grounded reputation:** combining payees with ERC-8004 agent identities [24] and payment-backed reputation [7] would let an owner approve classes of trusted merchants.",
+    "**Grounded reputation:** combining payees with ERC-8004 agent identities and payment-backed reputation would let an owner approve classes of trusted merchants.",
     "**Richer rules:** per-token and time-based limits and front-running protection would tighten the bound on small skims.",
     "**A third layer:** running an LLM judge only for actions that the provenance gate marks as untrusted would add its strengths without its cost on every action.",
-    "**Post-quantum mandates:** as Ethereum's post-quantum plans mature [35], mandates could be signed with post-quantum signature schemes.",
+    "**Post-quantum mandates:** as Ethereum's post-quantum plans mature, mandates could be signed with post-quantum signature schemes.",
     "**Formal verification:** proving the guard's rules with formal methods would raise confidence beyond the current tests.",
-    "**Larger live evaluation:** evaluating many models and adaptive attackers, and exporting the flight recorder in the IETF agent audit-trail format [34].",
+    "**Larger live evaluation:** evaluating many models and adaptive attackers, and exporting the flight recorder in the IETF agent audit-trail format.",
   ]));
   return b;
 }
@@ -76,42 +76,16 @@ function chapter9() {
 const REFERENCES = [
   "A. S. Patlan et al., “Real AI agents with fake memories: Fatal context manipulation attacks on Web3 agents,” arXiv:2503.16248, 2025.",
   "E. Debenedetti et al., “Defeating prompt injections by design,” arXiv:2503.18813, 2025.",
-  "N. Romandini et al., “SoK: Security and privacy of AI agents for blockchain,” in Proc. 7th Int. Conf. Blockchain Comput. Appl. (BCCA), 2025, arXiv:2509.07131.",
+  "N. Romandini et al., “SoK: Security and privacy of AI agents for blockchain,” in Proc. BCCA, 2025.",
   "Y. Zhang et al., “SoK: Blockchain agent-to-agent payments,” arXiv:2604.03733, 2026.",
   "R. Sequeira et al., “Agent-Sentry: Bounding LLM agents via execution provenance,” arXiv:2603.22868, 2026.",
   "J. Fokou, “Parallax: Why AI agents that think must never act,” arXiv:2604.12986, 2026.",
   "X. Xiong et al., “Can trustless agents be trusted? An empirical study of the ERC-8004 decentralized AI agent ecosystem,” arXiv:2606.26028, 2026.",
   "Y. Louck et al., “Signing the transaction but not the decision: Whisper attacks and a binding defense for AP2,” arXiv:2609.11757, 2026.",
   "S. Abdelnabi et al., “AI agents may always fall for prompt injections,” arXiv:2605.17634, 2026.",
-  "Q. Mao et al., “SoK: Security of autonomous LLM agents in agentic commerce,” arXiv:2604.15367, 2026.",
   "W. Choi et al., “Agent data injection attacks are realistic threats to AI agents,” arXiv:2607.05120, 2026.",
-  "Z. Zheng et al., “Engineering reliable commit gates for agentic AI: Cost-aware verification portfolios under common-mode data failures,” arXiv:2609.10969, 2026.",
-  "M. Costa et al., “Securing AI agents with information-flow control,” arXiv:2505.23643, 2025.",
   "T. Tsuchiya et al., “Blockchain address poisoning,” in Proc. USENIX Security Symp., 2025.",
-  "M. Qi et al., “EIP-7702 phishing attack,” arXiv:2512.12174, 2025.",
-  "OECD.AI Incidents Monitor, “AI prompt injection exploit drains Grok-linked crypto wallet,” incident of 4 May 2026. [Online]. Available: https://oecd.ai/en/incidents/2026-05-04-4a73",
-  "Crypto Briefing, “Zscaler researchers identify prompt injection attacks targeting AI agents for crypto payments,” 6 Jul. 2026.",
-  "B. Sobrado, “Fewer but far more surgical crypto hacks hit $1.3 billion in 2026,” Forbes, 17 Jul. 2026.",
-  "QuillAudits, “Drift Protocol multisig exploit: Hack analysis,” 2026. [Online]. Available: https://www.quillaudits.com/blog/hack-analysis/drift-protocol-multisig-exploit",
-  "Blockaid, “Address poisoning: The growing threat draining millions from crypto users,” 2026. [Online]. Available: https://blockaid.io/blog",
   "R. Bloemen et al., “EIP-712: Typed structured data hashing and signing,” Ethereum Improvement Proposals, 2017.",
-  "V. Buterin et al., “EIP-7702: Set code for EOAs,” Ethereum Improvement Proposals, 2024.",
-  "V. Buterin et al., “ERC-4337: Account abstraction using alt mempool,” Ethereum Improvement Proposals, 2021.",
-  "M. De Rossi et al., “ERC-8004: Trustless agents,” Ethereum Improvement Proposals, 2025.",
-  "Chainlink, “Data feeds documentation.” [Online]. Available: https://docs.chain.link/data-feeds",
-  "OpenZeppelin, “OpenZeppelin Contracts 5.x documentation.” [Online]. Available: https://docs.openzeppelin.com/contracts/5.x",
-  "Foundry contributors, “The Foundry book.” [Online]. Available: https://book.getfoundry.sh",
-  "Google, “Gemini API documentation,” 2026. [Online]. Available: https://ai.google.dev/gemini-api/docs",
-  "Uniswap Labs, “Uniswap v3 documentation.” [Online]. Available: https://docs.uniswap.org",
-  "HackQuest, “Exequatur: A firewall for AI payment agents,” hackathon project, 2026. [Online]. Available: https://hackquest.io/projects/Exequatur",
-  "HackQuest, “IntentGuard: Intent binding for agentic payments,” hackathon project, 2026. [Online]. Available: https://hackquest.io/en/projects/IntentBinding",
-  "HackQuest, “AgentAudit AI: Immutable AI audit trail,” hackathon project, 2026. [Online]. Available: https://hackquest.io/en/projects/AgentAudit-AI",
-  "Privy, “AI agent wallets.” [Online]. Available: https://www.privy.io/agent-wallets",
-  "R. Sharif, “Agent audit trail,” IETF Internet-Draft draft-sharif-agent-audit-trail-02, 2026.",
-  "VanEck, “Q-Day watch: What's moved since May,” 2026.",
-  "Y. Shahsavari et al., “From network intrusion detection to blockchain-backed endpoint detection and response: Mapping the landscape of decentralized detection-and-response architectures,” arXiv:2610.01872, 2026.",
-  "Coinbase, “x402: An open standard for internet-native payments,” 2025. [Online]. Available: https://www.x402.org",
-  "Google, “Agent Payments Protocol (AP2),” 2025. [Online]. Available: https://ap2-protocol.org",
 ];
 
 function references() {
